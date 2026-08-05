@@ -11,4 +11,12 @@ module.exports = defineConfig([
       'react/display-name': 'off',
     },
   },
+  {
+    settings: {
+      'import/resolver': {
+        typescript: true,
+        node: true,
+      },
+    },
+  },
 ]);
