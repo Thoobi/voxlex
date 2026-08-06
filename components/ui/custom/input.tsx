@@ -30,10 +30,13 @@ export const CustomInput: React.FC<CustomInputProps> = ({
         className={`flex w-full flex-row items-center gap-2 rounded-lg border-b border-b-[#1E1E1E] bg-transparent ${containerClassName}`}>
         <TextInput
           {...rest}
+          ref={(ref) => {
+            if (ref) ref.setNativeProps({ style: { fontFamily: fontvariants.promptExtraLight } });
+          }}
           placeholder={placeholder}
           placeholderTextColor={'#ffffff60'}
           value={value}
-          className={`font-instrument flex-1 pb-3 pt-8 text-base font-normal text-white ${className}`}
+          className={`font-promptRegular flex-1 pb-3 pt-8 text-base font-normal text-white ${className}`}
           style={[{ fontFamily: fontvariants.instrumentRegular }, style]}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry}

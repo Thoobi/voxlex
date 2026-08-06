@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from 'nativewind';
+import { useAuthstore } from '@/store/auth';
 import { Slot, useRouter } from 'expo-router';
 import { colors } from '@/components/style/color';
 import { themes } from '@/components/style/theme';
@@ -12,10 +13,27 @@ import AnimatedSplash from '@/components/animations/animatedSplash';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from '@expo-google-fonts/instrument-serif/useFonts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useAuthstore } from '@/store/auth';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
 import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif/400Regular_Italic';
+import { Prompt_100Thin } from '@expo-google-fonts/prompt/100Thin';
+import { Prompt_100Thin_Italic } from '@expo-google-fonts/prompt/100Thin_Italic';
+import { Prompt_200ExtraLight } from '@expo-google-fonts/prompt/200ExtraLight';
+import { Prompt_200ExtraLight_Italic } from '@expo-google-fonts/prompt/200ExtraLight_Italic';
+import { Prompt_300Light } from '@expo-google-fonts/prompt/300Light';
+import { Prompt_300Light_Italic } from '@expo-google-fonts/prompt/300Light_Italic';
+import { Prompt_400Regular } from '@expo-google-fonts/prompt/400Regular';
+import { Prompt_400Regular_Italic } from '@expo-google-fonts/prompt/400Regular_Italic';
+import { Prompt_500Medium } from '@expo-google-fonts/prompt/500Medium';
+import { Prompt_500Medium_Italic } from '@expo-google-fonts/prompt/500Medium_Italic';
+import { Prompt_600SemiBold } from '@expo-google-fonts/prompt/600SemiBold';
+import { Prompt_600SemiBold_Italic } from '@expo-google-fonts/prompt/600SemiBold_Italic';
+import { Prompt_700Bold } from '@expo-google-fonts/prompt/700Bold';
+import { Prompt_700Bold_Italic } from '@expo-google-fonts/prompt/700Bold_Italic';
+import { Prompt_800ExtraBold } from '@expo-google-fonts/prompt/800ExtraBold';
+import { Prompt_800ExtraBold_Italic } from '@expo-google-fonts/prompt/800ExtraBold_Italic';
+import { Prompt_900Black } from '@expo-google-fonts/prompt/900Black';
+import { Prompt_900Black_Italic } from '@expo-google-fonts/prompt/900Black_Italic';
 
 const queryClient = new QueryClient();
 SplashScreen.preventAutoHideAsync();
@@ -27,6 +45,24 @@ export default function RootLayout() {
   const [loaded] = useFonts({
     InstrumentSerif_400Regular,
     InstrumentSerif_400Regular_Italic,
+    Prompt_100Thin,
+    Prompt_100Thin_Italic,
+    Prompt_200ExtraLight,
+    Prompt_200ExtraLight_Italic,
+    Prompt_300Light,
+    Prompt_300Light_Italic,
+    Prompt_400Regular,
+    Prompt_400Regular_Italic,
+    Prompt_500Medium,
+    Prompt_500Medium_Italic,
+    Prompt_600SemiBold,
+    Prompt_600SemiBold_Italic,
+    Prompt_700Bold,
+    Prompt_700Bold_Italic,
+    Prompt_800ExtraBold,
+    Prompt_800ExtraBold_Italic,
+    Prompt_900Black,
+    Prompt_900Black_Italic,
   });
 
   const { colorScheme } = useColorScheme();

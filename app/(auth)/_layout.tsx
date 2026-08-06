@@ -8,6 +8,8 @@ export default function AuthLayout() {
       }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="register" />
+      <Stack.Screen name="forgot_password" />
+      <Stack.Screen name="otp_verification" />
     </Stack>
   );
 }

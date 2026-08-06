@@ -20,15 +20,21 @@ export default function AuthRegister() {
         end={{ x: 0.4817880720728507, y: 0.7027026112560453 }}
         className="absolute left-0 right-0 top-0 h-full"
       />
-      <AuthCard>
+      <AuthCard page="register">
         <View className="flex w-full flex-col items-center justify-center gap-5">
-          <Text className="font-instrument text-2xl text-white/50">Create your account</Text>
+          <Text className="font-instrument text-2xl text-white/70">Create your account</Text>
           <View className="flex w-full flex-col gap-4">
-            <CustomInput label="Email" placeholder="Email" />
-            <CustomInput label="Password" placeholder="Password" />
+            <CustomInput label="Email" secureTextEntry={false} placeholder="Email" />
+            <CustomInput label="Username" secureTextEntry={false} placeholder="Username" />
+            <CustomInput label="Password" secureTextEntry={true} placeholder="Password" />
+            <CustomInput
+              label="Confirm Password"
+              secureTextEntry={true}
+              placeholder="Confirm Password"
+            />
           </View>
           <CustomButton
-            value={'Login'}
+            value={'Create account'}
             onPress={() => {
               console.log('local');
             }}

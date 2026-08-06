@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, Image } from 'react-native';
+import Icons from '@/assets/extra/extra';
 
 interface CustomButtonProps {
   value: string | React.ReactNode;
@@ -18,7 +19,7 @@ export default function CustomButton({
   className,
   continuewith,
 }: CustomButtonProps) {
-  const baseClasses = 'flex w-full flex-row items-center justify-between rounded-lg px-6 py-5';
+  const baseClasses = `flex w-full flex-row items-center justify-between rounded-lg px-6 ${continuewith === 'google' ? 'py-4' : 'py-4'}`;
   const primary =
     variant === 'primary'
       ? disabled
@@ -31,16 +32,16 @@ export default function CustomButton({
 
   const containerClass = `${allVariants[variant]} ${baseClasses} ${className ?? ''}`;
 
-  const textClass = `text-center font-instrument ${variant === 'primary' && 'text-white'} ${variant === 'secondary' && 'text-black'} ${variant === 'ghost' && 'text-grey-4'} ${className ?? ''}`;
+  const textClass = `text-center font-promptRegular ${variant === 'primary' && 'text-white'} ${variant === 'secondary' && 'text-black'} ${variant === 'ghost' && 'text-grey-4'} ${className ?? ''}`;
 
   return (
     <Pressable onPress={onPress} disabled={disabled} className={`${containerClass}`}>
-      {continuewith && (
-        <View>
-          <Text>Yellow</Text>
-        </View>
-      )}
-      <View className="flex-1">
+      <View className="flex flex-1 flex-row items-center justify-center gap-2">
+        {continuewith === 'google' && (
+          <View className="h-6 w-6">
+            <Image source={Icons[0]} className="h-full w-full" />
+          </View>
+        )}
         {typeof value === 'string' ? (
           <Text className={textClass}>{value}</Text>
         ) : (
