@@ -1,25 +1,37 @@
 import { Tabs } from 'expo-router';
+import { useAuthstore } from '@/store/auth';
 import CustomTabBar from '@/components/ui/custom/tab_bar';
-
-const TabData = [
-  { name: 'index', label: 'Home' },
-  { name: 'history', label: 'Deliveries' },
-  { name: 'wallet', label: 'Wallet' },
-  { name: 'profile', label: 'Profile' },
-];
+import { type IconWeight, HouseIcon, BooksIcon, UserCircleIcon } from 'phosphor-react-native';
 
 export default function TabsLayout() {
+  const { username } = useAuthstore();
+
+  const TabData = [
+    { name: 'home', label: 'Home', icon: HouseIcon },
+    { name: 'shelves', label: 'Shelves', icon: BooksIcon },
+    { name: 'profile', label: `${username}`, icon: UserCircleIcon },
+  ];
+
   return (
     <Tabs
       tabBar={(props) => <CustomTabBar {...props} />}
-      screenOptions={{ headerShown: false, animation: 'shift' }}>
+      screenOptions={{ headerShown: false, animation: 'fade' }}>
       {TabData.map((tab) => (
         <Tabs.Screen
           key={tab.name}
           name={tab.name}
           options={{
             title: tab.label,
-            // tabBarIcon: ({ color, size }) => <tab.icon size={size} color={color} />,
+            tabBarIcon: ({
+              color,
+              size,
+              weight,
+            }: {
+              focused: boolean;
+              color: string;
+              size: number;
+              weight?: IconWeight;
+            }) => <tab.icon color={color} size={size} weight={weight ?? 'regular'} />,
           }}
         />
       ))}

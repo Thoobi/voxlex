@@ -1,11 +1,13 @@
 import { View, Text } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
+import { useAuthstore } from '@/store/auth';
+import { LinearGradient } from 'expo-linear-gradient';
 import AuthCard from '@/components/ui/custom/auth_card';
 import CustomButton from '@/components/ui/custom/button';
 import { CustomOtpInput } from '@/components/ui/custom/otp_input';
 
 export default function OtpVerification() {
+  const { emailOtp, setEmailOtp } = useAuthstore();
   return (
     <View
       className="flex-1 justify-center"
@@ -23,7 +25,15 @@ export default function OtpVerification() {
       <AuthCard page="verification">
         <View className="flex w-full flex-col items-center justify-center gap-5">
           <Text className="font-instrument text-2xl text-white/70">Email Verification</Text>
-          <CustomOtpInput label="OTP" placeholder="OTP" />
+          <CustomOtpInput
+            label="OTP"
+            placeholder="OTP"
+            value={emailOtp}
+            onChangeText={(val) => {
+              setEmailOtp(val);
+              console.log(val);
+            }}
+          />
           <CustomButton
             value={'Submit'}
             onPress={() => {

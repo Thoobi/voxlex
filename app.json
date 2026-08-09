@@ -20,6 +20,14 @@
           "backgroundColor": "#ffffff"
         }
       ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": true,
+          "hidden": false,
+          "style": "dark"
+        }
+      ],
       "expo-router",
       "expo-font"
     ],

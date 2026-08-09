@@ -1,15 +1,20 @@
-import { View, Text } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
+import { View, Text, ScrollView } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import AuthCard from '@/components/ui/custom/auth_card';
 import CustomButton from '@/components/ui/custom/button';
 import { CustomInput } from '@/components/ui/custom/input';
 
 export default function AuthLogin() {
+  const router = useRouter();
+
   return (
-    <View
-      className="flex-1 justify-center"
-      style={{
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: 'center',
         paddingHorizontal: 20,
       }}>
       <StatusBar style="light" />
@@ -19,6 +24,11 @@ export default function AuthLogin() {
         end={{ x: 0, y: 0.09 }}
         className="absolute left-0 right-0 top-0 h-full"
       />
+
+      {/*<View className="py-8">
+        <Image source={require('@/assets/voxlex/icon.png')} className="mx-auto h-16 w-16" />
+        <Text className="text-center font-instrument text-4xl text-white">VoxLex</Text>
+      </View>*/}
 
       <AuthCard page="login">
         <View className="flex w-full flex-col items-center justify-center gap-5">
@@ -30,11 +40,12 @@ export default function AuthLogin() {
           <CustomButton
             value={'Login'}
             onPress={() => {
-              console.log('local');
+              console.log('routing');
+              router.push('/(tabs)/home');
             }}
           />
         </View>
       </AuthCard>
-    </View>
+    </ScrollView>
   );
 }

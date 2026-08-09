@@ -1,4 +1,4 @@
-import { View, Text } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import AuthCard from '@/components/ui/custom/auth_card';
@@ -7,9 +7,11 @@ import { CustomInput } from '@/components/ui/custom/input';
 
 export default function AuthRegister() {
   return (
-    <View
-      className="flex-1 justify-center"
-      style={{
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{
+        flexGrow: 1,
+        justifyContent: 'center',
         paddingHorizontal: 20,
       }}>
       <StatusBar style="light" />
@@ -41,6 +43,6 @@ export default function AuthRegister() {
           />
         </View>
       </AuthCard>
-    </View>
+    </ScrollView>
   );
 }

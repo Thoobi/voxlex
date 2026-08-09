@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 
 interface AnimatedSplashProps {
   onFinish: () => void;

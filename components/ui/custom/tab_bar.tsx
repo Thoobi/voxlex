@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { colors } from '@/components/style/color';
+import type { IconWeight } from 'phosphor-react-native';
 
 // Matches the shape expo-router's <Tabs tabBar={...}> actually passes at
 // runtime (backed by @react-navigation/bottom-tabs) — typed locally instead
@@ -16,7 +17,7 @@ interface CustomTabBarProps {
           focused: boolean;
           color: string;
           size: number;
-          weight: 'bold' | 'normal';
+          weight: IconWeight;
         }) => React.ReactNode;
       };
     }
@@ -33,7 +34,7 @@ interface CustomTabBarProps {
 export default function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
   return (
     <View
-      className="flex-row items-center justify-between bg-white px-3"
+      className="flex-row items-center justify-between border-t border-t-[#4F4F4F]/[0.46] bg-black"
       style={{
         // The root layout's SafeAreaView already reserves the bottom safe-area
         // inset around every screen — adding it again here double-counts it
@@ -52,7 +53,7 @@ export default function CustomTabBar({ state, descriptors, navigation }: CustomT
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
         const label = options.title ?? route.name;
-        const color = isFocused ? colors.foundations.primary[6] : colors.foundations.grey[4];
+        const color = isFocused ? colors.foundations.base.white : colors.foundations.grey[4];
 
         const onPress = () => {
           const event = navigation.emit({
@@ -69,20 +70,22 @@ export default function CustomTabBar({ state, descriptors, navigation }: CustomT
           <Pressable
             key={route.key}
             onPress={onPress}
-            className={`flex-1 flex-row items-center justify-center gap-2 rounded-full py-2.5 ${
-              isFocused && 'bg-primary-2 px-1.5'
-            }`}>
+            android_ripple={{
+              color: `${isFocused ? '' : 'rgba(255, 255, 255, 0.1)'}`,
+              borderless: true,
+              radius: 32,
+              foreground: true,
+            }}
+            className={`flex-1 flex-col items-center justify-center gap-1 rounded-full`}>
             {options.tabBarIcon?.({
               focused: isFocused,
               color,
-              size: 22,
-              weight: isFocused ? 'bold' : 'normal',
+              size: 26,
+              weight: isFocused ? 'fill' : 'regular',
             })}
-            {isFocused && (
-              <Text className="font-sans-medium text-sm" style={{ color }}>
-                {label}
-              </Text>
-            )}
+            <Text className="font-promptLight text-sm" style={{ color }}>
+              {label}
+            </Text>
           </Pressable>
         );
       })}

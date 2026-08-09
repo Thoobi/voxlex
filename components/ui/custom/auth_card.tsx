@@ -15,7 +15,8 @@ export default function AuthCard({ children, page = 'login' }: AuthCardProps) {
   const { agreedToTerms, setAgreedToTerms } = useAuthstore();
 
   return (
-    <View className={` flex w-full flex-col gap-5 rounded-lg border border-base-border px-5`}>
+    <View
+      className={` flex w-full flex-col ${page === 'forgot' ? 'gap-3' : 'gap-5'} rounded-lg border border-base-border px-5`}>
       <LinearGradient
         colors={['#424141', '#282727', '#0a0a0a']}
         start={{ x: 0.2, y: 3 }}
@@ -59,18 +60,22 @@ export default function AuthCard({ children, page = 'login' }: AuthCardProps) {
           {page === 'register' && (
             <View className="flex w-full flex-col items-end gap-3 overflow-auto">
               <Link href="/(auth)" className="font-promptLight text-sm text-white">
-                Already have an account?
+                Already have an account
               </Link>
               <View className="flex w-full flex-row items-center gap-3">
                 <Checkbox
                   color={agreedToTerms ? '#000000' : '#ffffff'}
                   value={agreedToTerms}
+                  style={{
+                    width: 20,
+                    height: 20,
+                  }}
                   onValueChange={(value) => {
                     setAgreedToTerms(value);
                   }}
                 />
-                <Text className="font-promptRegular flex-1 text-sm text-[#DEDEDE]/[0.62] ">
-                  By Clicking &quot;Create Account&quot; you agree to our{' '}
+                <Text className="flex-1 font-promptRegular text-sm text-[#DEDEDE]/[0.62] ">
+                  By Clicking &quot;Create account&quot; you agree to our{' '}
                   <Link href={'/(auth)'} className="text-white underline">
                     Terms
                   </Link>{' '}
@@ -84,10 +89,17 @@ export default function AuthCard({ children, page = 'login' }: AuthCardProps) {
             </View>
           )}
           {page === 'forgot' && (
-            <View className="flex w-full flex-col items-end gap-3 overflow-auto">
+            <View className="-py-2 flex w-full flex-col items-end">
               <Link href="/(auth)" className="font-promptLight text-sm text-white">
                 Remember your account?
               </Link>
+            </View>
+          )}
+          {page === 'verification' && (
+            <View className="flex w-full flex-col items-center">
+              <Text className="font-promptLight text-[15px] text-[#4F4F4F]/[0.46]">
+                Resend in 30 seconds
+              </Text>
             </View>
           )}
         </View>
