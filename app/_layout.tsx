@@ -1,9 +1,9 @@
 // eslint-disable-next-line import/no-duplicates
 import 'react-native-gesture-handler';
 import '../global.css';
-import { View, StyleSheet, Text } from 'react-native';
+import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from 'nativewind';
 import { useAuthstore } from '@/store/auth';
 import { Slot, useRouter } from 'expo-router';
@@ -37,15 +37,14 @@ import { Prompt_800ExtraBold } from '@expo-google-fonts/prompt/800ExtraBold';
 import { Prompt_800ExtraBold_Italic } from '@expo-google-fonts/prompt/800ExtraBold_Italic';
 import { Prompt_900Black } from '@expo-google-fonts/prompt/900Black';
 import { Prompt_900Black_Italic } from '@expo-google-fonts/prompt/900Black_Italic';
-import BottomSheet, { BottomSheetModalProvider, BottomSheetView } from '@gorhom/bottom-sheet';
-import CustomMiniPlayerHandle from '@/components/ui/current';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 
 const queryClient = new QueryClient();
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const { isAuthenticated } = useAuthstore();
   const router = useRouter();
+  const { isAuthenticated } = useAuthstore();
   const [animationDone, setAnimationDone] = useState(false);
   const [loaded] = useFonts({
     InstrumentSerif_400Regular,
@@ -69,9 +68,6 @@ export default function RootLayout() {
     Prompt_900Black,
     Prompt_900Black_Italic,
   });
-
-  const bottomSheetRef = useRef<BottomSheet>(null);
-  const snapPoints = useMemo(() => [56, '95%'], []);
 
   useEffect(() => {
     async function configureNavigationBar() {
@@ -98,7 +94,7 @@ export default function RootLayout() {
     }
   }, [loaded, router, animationDone, isAuthenticated]);
 
-  if (!loaded) {
+  if (!loaded && !animationDone) {
     return null;
   }
 
@@ -112,32 +108,13 @@ export default function RootLayout() {
               {!animationDone ? (
                 <AnimatedSplash onFinish={() => setAnimationDone(true)} />
               ) : (
-                <>
-                  <SafeAreaView
-                    edges={['top', 'bottom', 'right', 'left']}
-                    style={{ flex: 1, backgroundColor: '#000000' }}>
-                    <QueryClientProvider client={queryClient}>
-                      <Slot />
-                    </QueryClientProvider>
-                  </SafeAreaView>
-
-                  <BottomSheet
-                    ref={bottomSheetRef}
-                    index={0}
-                    enablePanDownToClose={false}
-                    snapPoints={snapPoints}
-                    bottomInset={122} // IMPORTANT: Change this number if it overlaps your CustomTabBar!
-                    backgroundStyle={{ backgroundColor: 'black' }}
-                    handleComponent={CustomMiniPlayerHandle}>
-                    <BottomSheetView>
-                      <View className="flex items-center justify-center bg-red-400">
-                        <Text className="font-instrument text-base text-white">
-                          Full Screen Player UI Goes Here
-                        </Text>
-                      </View>
-                    </BottomSheetView>
-                  </BottomSheet>
-                </>
+                <SafeAreaView
+                  edges={['top', 'bottom', 'right', 'left']}
+                  style={{ flex: 1, backgroundColor: '#000000' }}>
+                  <QueryClientProvider client={queryClient}>
+                    <Slot />
+                  </QueryClientProvider>
+                </SafeAreaView>
               )}
             </View>
           </KeyboardProvider>

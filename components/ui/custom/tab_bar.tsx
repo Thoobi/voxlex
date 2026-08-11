@@ -1,11 +1,13 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { colors } from '@/components/style/color';
 import type { IconWeight } from 'phosphor-react-native';
+import Animated, {
+  useAnimatedStyle,
+  useAnimatedProps,
+  interpolate,
+  Extrapolation,
+} from 'react-native-reanimated';
 
-// Matches the shape expo-router's <Tabs tabBar={...}> actually passes at
-// runtime (backed by @react-navigation/bottom-tabs) — typed locally instead
-// of importing BottomTabBarProps, since that package is only a transitive
-// dependency here and isn't resolvable as a direct import.
 interface CustomTabBarProps {
   state: { routes: { key: string; name: string }[]; index: number };
   descriptors: Record<
@@ -23,32 +25,52 @@ interface CustomTabBarProps {
     }
   >;
   navigation: {
-    // react-navigation's real emit()/return types are generics keyed to a
-    // fixed event-name union that TS can't unify with a plain-string local
-    // type — left as `any` here since we only need to call these two methods.
     emit: (event: any) => any;
     navigate: (name: string) => void;
   };
+  animatedIndex: any;
 }
 
-export default function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
+export default function CustomTabBar({
+  state,
+  descriptors,
+  navigation,
+  animatedIndex,
+}: CustomTabBarProps) {
+  const tabBarStyle = useAnimatedStyle(() => {
+    if (!animatedIndex) return {};
+    const opacity = interpolate(animatedIndex.value, [0, 0.6], [1, 0], Extrapolation.CLAMP);
+    const translateY = interpolate(animatedIndex.value, [0, 0.8], [0, 100], Extrapolation.CLAMP);
+    return {
+      opacity,
+      transform: [{ translateY }],
+    };
+  });
+
+  const animatedProps = useAnimatedProps(() => {
+    if (!animatedIndex) return { pointerEvents: 'auto' as const };
+    return {
+      pointerEvents: animatedIndex.value > 0.1 ? ('none' as const) : ('auto' as const),
+    };
+  });
+
   return (
-    <View
-      className="flex-row items-center justify-between border-t border-t-[#4F4F4F]/[0.46] bg-black"
-      style={{
-        // The root layout's SafeAreaView already reserves the bottom safe-area
-        // inset around every screen — adding it again here double-counts it
-        // and leaves a gap below the bar where that inset's background shows.
-        paddingBottom: 12,
-        paddingTop: 12,
-        // borderTopLeftRadius: 24,
-        // borderTopRightRadius: 24,
-        shadowColor: '#000',
-        shadowOpacity: 0.06,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: -4 },
-        // elevation: 8,
-      }}>
+    <Animated.View
+      animatedProps={animatedProps}
+      className="absolute bottom-0 left-0 right-0 flex-row items-center justify-between border-t border-t-[#4F4F4F]/[0.46] bg-black"
+      style={[
+        {
+          zIndex: 99,
+          elevation: 99,
+          paddingBottom: 12,
+          paddingTop: 12,
+          shadowColor: '#000',
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: -4 },
+        },
+        tabBarStyle,
+      ]}>
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
@@ -89,6 +111,6 @@ export default function CustomTabBar({ state, descriptors, navigation }: CustomT
           </Pressable>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
