@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Link } from 'expo-router';
 import { Checkbox } from 'expo-checkbox';
-import { View, Text } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuthstore } from '@/store/auth';
 import CustomButton from '@/components/ui/custom/button';
@@ -9,10 +9,19 @@ import CustomButton from '@/components/ui/custom/button';
 interface AuthCardProps {
   children: ReactNode;
   page?: 'login' | 'register' | 'forgot' | 'verification';
+  /** Verification page: seconds until a new code can be requested (0 = can resend now). */
+  resendIn?: number;
+  onResend?: () => void;
 }
 
-export default function AuthCard({ children, page = 'login' }: AuthCardProps) {
-  const { agreedToTerms, setAgreedToTerms } = useAuthstore();
+export default function AuthCard({
+  children,
+  page = 'login',
+  resendIn = 0,
+  onResend,
+}: AuthCardProps) {
+  const agreedToTerms = useAuthstore((s) => s.agreedToTerms);
+  const setAgreedToTerms = useAuthstore((s) => s.setAgreedToTerms);
 
   return (
     <View
@@ -49,18 +58,18 @@ export default function AuthCard({ children, page = 'login' }: AuthCardProps) {
           )}
           {page === 'login' && (
             <View className="flex flex-row items-center justify-between">
-              <Link href="/(auth)/register" className="font-promptLight text-sm text-white">
-                Create Account
+              <Link href="/(auth)/register" asChild>
+                <Text className="font-promptLight text-sm text-white">Create account</Text>
               </Link>
-              <Link href="/(auth)/forgot_password" className="font-promptLight text-sm text-white">
-                Forgot password
+              <Link href="/(auth)/forgot_password" asChild>
+                <Text className="font-promptLight text-sm text-white">Forgot password</Text>
               </Link>
             </View>
           )}
           {page === 'register' && (
             <View className="flex w-full flex-col items-end gap-3 overflow-auto">
-              <Link href="/(auth)" className="font-promptLight text-sm text-white">
-                Already have an account
+              <Link href="/(auth)" asChild>
+                <Text className="font-promptLight text-sm text-white">Already have an account</Text>
               </Link>
               <View className="flex w-full flex-row items-center gap-3">
                 <Checkbox
@@ -76,12 +85,12 @@ export default function AuthCard({ children, page = 'login' }: AuthCardProps) {
                 />
                 <Text className="flex-1 font-promptRegular text-sm text-[#DEDEDE]/[0.62] ">
                   By Clicking &quot;Create account&quot; you agree to our{' '}
-                  <Link href={'/(auth)'} className="text-white underline">
-                    Terms
+                  <Link href={'/(auth)'} asChild>
+                    <Text className="text-white underline">Terms</Text>
                   </Link>{' '}
                   &{' '}
-                  <Link href={'/(auth)'} className="text-white underline">
-                    Conditions
+                  <Link href={'/(auth)'} asChild>
+                    <Text className="text-white underline">Conditions</Text>
                   </Link>
                   .
                 </Text>
@@ -90,16 +99,24 @@ export default function AuthCard({ children, page = 'login' }: AuthCardProps) {
           )}
           {page === 'forgot' && (
             <View className="-py-2 flex w-full flex-col items-end">
-              <Link href="/(auth)" className="font-promptLight text-sm text-white">
-                Remember your account?
+              <Link href="/(auth)" asChild>
+                <Text className="font-promptLight text-sm text-white">Remember your account?</Text>
               </Link>
             </View>
           )}
           {page === 'verification' && (
             <View className="flex w-full flex-col items-center">
-              <Text className="font-promptLight text-[15px] text-[#4F4F4F]/[0.46]">
-                Resend in 30 seconds
-              </Text>
+              {resendIn > 0 ? (
+                <Text className="font-promptLight text-[15px] text-[#4F4F4F]/[0.46]">
+                  Resend in {resendIn} seconds
+                </Text>
+              ) : (
+                <Pressable onPress={onResend} hitSlop={12}>
+                  <Text className="font-promptLight text-[15px] text-white underline">
+                    Resend code
+                  </Text>
+                </Pressable>
+              )}
             </View>
           )}
         </View>

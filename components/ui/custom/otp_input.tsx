@@ -25,7 +25,7 @@ export const CustomOtpInput: React.FC<CustomOtpInputProps> = ({
   style,
   ...rest
 }) => {
-  const OTP_LENGTH = 5; // Change to your number of inputs
+  const OTP_LENGTH = 5; // Backend sends 5-digit codes
   const inputRefs = useRef<(TextInput | null)[]>([]);
 
   const focusIndex = (i: number) => {
@@ -79,8 +79,8 @@ export const CustomOtpInput: React.FC<CustomOtpInputProps> = ({
   return (
     <View className="flex flex-col gap-2">
       <View
-        className={`flex w-full flex-row items-center gap-4 rounded-lg bg-transparent ${containerClassName}`}>
-        {Array.from({ length: 5 }, (_, i) => (
+        className={`flex w-full flex-row items-center gap-3 rounded-lg bg-transparent ${containerClassName}`}>
+        {Array.from({ length: OTP_LENGTH }, (_, i) => (
           <TextInput
             ref={setInputRef[i]}
             key={i}

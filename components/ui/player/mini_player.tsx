@@ -4,9 +4,12 @@ import { useBottomSheet } from '@gorhom/bottom-sheet';
 import { View, Text, Image, Pressable } from 'react-native';
 import { PlayIcon, SkipForwardIcon, PauseIcon } from 'phosphor-react-native';
 import Animated, { useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
+import { usePlayerStore } from '@/store/player';
+import { capitalizeFirst } from '@/lib/book_text';
+import { BookOpenIcon } from 'phosphor-react-native';
 
 export default function CustomMiniPlayerHandle(props: any) {
-  const [isPlaying, setIsPlaying] = useState(true);
+  const { isPlaying, setIsPlaying, currentlyPlaying } = usePlayerStore();
   const { animatedIndex } = props;
   const { expand } = useBottomSheet();
 
@@ -14,7 +17,8 @@ export default function CustomMiniPlayerHandle(props: any) {
   const strokeWidth = 2;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (22.3 / 100) * circumference;
+  const strokeDashoffset =
+    circumference - ((currentlyPlaying?.progress ?? 0) / 100) * circumference;
 
   const miniPlayerStyle = useAnimatedStyle(() => {
     const opacity = interpolate(animatedIndex.value, [0, 0.5], [1, 0], Extrapolation.CLAMP);
@@ -43,10 +47,27 @@ export default function CustomMiniPlayerHandle(props: any) {
         className="flex flex-row items-center justify-between pr-4">
         {/* Left Side: Image and Title */}
         <View className="flex flex-row items-center gap-3">
-          <Image source={require('@/assets/voxlex/test_image.png')} className="h-16 w-24" />
-          <Text className="max-w-[140px] font-instrument text-base text-white" numberOfLines={2}>
-            The Talking Drum: The book by Lamour
-          </Text>
+          {currentlyPlaying?.coverUrl ? (
+            <Image
+              source={{ uri: currentlyPlaying.coverUrl }}
+              className="h-[65px] w-[100px]"
+              resizeMode="cover"
+            />
+          ) : (
+            <View className="flex h-[65px] w-[100px] items-center justify-center bg-white/5">
+              <BookOpenIcon size={24} color="#4F4F4F" />
+            </View>
+          )}
+          <View className="flex max-w-[150px] flex-col">
+            <Text className="font-promptRegular text-sm text-white" numberOfLines={1}>
+              {currentlyPlaying ? capitalizeFirst(currentlyPlaying.name) : ''}
+            </Text>
+            <Text className="font-promptLight text-xs text-white/50" numberOfLines={1}>
+              {currentlyPlaying
+                ? `Chapter ${currentlyPlaying.chapterIndex} of ${currentlyPlaying.total_chapter}`
+                : ''}
+            </Text>
+          </View>
         </View>
 
         <View className="flex flex-row items-center gap-3 pr-2">

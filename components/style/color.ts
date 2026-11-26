@@ -82,11 +82,9 @@ const foundations = {
     border: '#E6E0E91F',
     placeholder: '#FFFFFF80',
   },
-} as const;
+};
 
 export const colors = {
   foundations,
-  // Dark tokens haven't been designed yet — mirror light so a device in dark
-  // mode never hits an invalid color. Swap in real values when design lands.
   foundationsDark: foundations,
-} as const;
+};

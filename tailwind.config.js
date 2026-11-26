@@ -1,7 +1,9 @@
 /** @type {import('tailwindcss').Config} */
-import { colors } from './components/style/color';
-import { toTailwindVars } from './lib/utils';
-import { fontvariants } from './components/style/fonts';
+const jiti = require('jiti')(__dirname);
+const { colors } = jiti('./components/style/color.ts');
+const { toTailwindVars } = jiti('./components/style/tailwind_helpers.ts');
+const { fontvariants } = jiti('./components/style/fonts.ts');
+
 module.exports = {
   content: ['./app/**/*.{js,jsx,ts,tsx}', './components/**/*.{js,jsx,ts,tsx}'],
 

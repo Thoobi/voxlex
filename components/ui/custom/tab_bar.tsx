@@ -24,17 +24,20 @@ interface CustomTabBarProps {
       };
     }
   >;
-  navigation: {
-    emit: (event: any) => any;
-    navigate: (name: string) => void;
-  };
+  // expo-router's Tabs (v58+) passes `emitter` + `navigateToTab` instead of `navigation`.
+  emitter: { emit: (event: any) => any };
+  navigateToTab: (routeKey: string) => void;
   animatedIndex: any;
 }
+
+// Fixed height so the bottom sheet's collapsed snap point can sit the mini player right above it.
+export const TAB_BAR_HEIGHT = 72;
 
 export default function CustomTabBar({
   state,
   descriptors,
-  navigation,
+  emitter,
+  navigateToTab,
   animatedIndex,
 }: CustomTabBarProps) {
   const tabBarStyle = useAnimatedStyle(() => {
@@ -62,8 +65,7 @@ export default function CustomTabBar({
         {
           zIndex: 99,
           elevation: 99,
-          paddingBottom: 12,
-          paddingTop: 12,
+          height: TAB_BAR_HEIGHT,
           shadowColor: '#000',
           shadowOpacity: 0.06,
           shadowRadius: 12,
@@ -78,13 +80,13 @@ export default function CustomTabBar({
         const color = isFocused ? colors.foundations.base.white : colors.foundations.grey[4];
 
         const onPress = () => {
-          const event = navigation.emit({
+          const event = emitter.emit({
             type: 'tabPress',
             target: route.key,
             canPreventDefault: true,
           });
           if (!isFocused && !event?.defaultPrevented) {
-            navigation.navigate(route.name);
+            navigateToTab(route.key);
           }
         };
 
