@@ -1,6 +1,6 @@
 import { apiclient } from '@/service/apiclient';
 import type { Tokens } from '@/store/session';
-import { fileUriToBlob } from '@/lib/utils';
+import { fileWithName } from '@/lib/utils';
 
 // Shapes from https://voxlex-backend.onrender.com/openapi.yaml
 
@@ -73,8 +73,13 @@ export const updateMe = async ({ username, avatar, removeAvatar, bio }: UpdateMe
     const form = new FormData();
     if (username) form.append('username', username);
     if (bio !== undefined) form.append('bio', bio ?? '');
-    form.append('avatar', await fileUriToBlob(avatar.uri), avatar.name);
-    return apiclient.patch<Me>('me', form);
+    const { file, cleanup } = fileWithName(avatar.uri, avatar.name);
+    try {
+      form.append('avatar', file, avatar.name);
+      return await apiclient.patch<Me>('me', form);
+    } finally {
+      cleanup();
+    }
   }
   return apiclient.patch<Me>('me', {
     ...(username !== undefined && { username }),

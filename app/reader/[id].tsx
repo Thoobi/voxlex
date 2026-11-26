@@ -266,10 +266,9 @@ export default function Reader() {
           <Text className="font-promptRegular text-sm text-white" numberOfLines={1}>
             {book ? capitalizeFirst(book.title) : ''}
           </Text>
-          {/* Book title + author (the chapter's own heading opens the page below) */}
-          {!!book?.author && (
+          {!!chapter.data?.title && (
             <Text className="font-promptLight text-xs text-white/50" numberOfLines={1}>
-              {book.author}
+              {capitalizeFirst(chapter.data.title)}
             </Text>
           )}
         </View>

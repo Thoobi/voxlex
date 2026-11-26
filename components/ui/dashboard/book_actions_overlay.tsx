@@ -29,7 +29,7 @@ import { PencilSimpleIcon, TrashIcon, BooksIcon } from 'phosphor-react-native';
 import BookCard, { type CardRect } from '@/components/ui/dashboard/book_card';
 import { useDeleteBook } from '@/hooks/books/delete_book';
 import { useUpdateBook } from '@/hooks/books/update_book';
-import { capitalizeFirst } from '@/lib/book_text';
+import { capitalizeFirst, displayAuthor, titleMissing } from '@/lib/book_text';
 import { errorMessage } from '@/lib/errors';
 import { fontvariants } from '@/components/style/fonts';
 import type { Book } from '@/service/book/books';
@@ -70,8 +70,9 @@ export default function BookActionsOverlay({
   const updateBook = useUpdateBook();
 
   const [mode, setMode] = useState<Mode>('menu');
-  const [title, setTitle] = useState(book.title);
-  const [author, setAuthor] = useState(book.author ?? '');
+  // Prefill only real values, not placeholders like "Untitled" or "Unknown Author"
+  const [title, setTitle] = useState(titleMissing(book.title) ? '' : book.title);
+  const [author, setAuthor] = useState(displayAuthor(book.author) ?? '');
   const [error, setError] = useState<string>();
 
   const progress = useSharedValue(0);

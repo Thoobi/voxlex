@@ -50,3 +50,26 @@ export function capitalizeFirst(text: string): string {
 /** Shown wherever a scanned PDF's text is used (backend `is_scanned`). */
 export const SCANNED_NOTICE =
   'This is a scanned book. Its text was read from images of the pages, so some words, names or numbers may be wrong.';
+
+const UUID_TITLE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UNKNOWN_AUTHOR = 'unknown author';
+
+/** The author to show, or null for none / the backend's "Unknown Author" placeholder. */
+export function displayAuthor(author: string | null | undefined): string | null {
+  const a = author?.trim();
+  return a && a.toLowerCase() !== UNKNOWN_AUTHOR ? a : null;
+}
+
+/**
+ * True when the parser couldn't find real details: title "Untitled" or a UUID (Android's cache
+ * filename, from uploads before the fix), or no real author. The details sheet asks to fix these.
+ */
+export function bookNeedsDetails(book: { title: string; author: string | null }): boolean {
+  return titleMissing(book.title) || !displayAuthor(book.author);
+}
+
+/** The title is a placeholder: empty, "Untitled" or a UUID cache filename. */
+export function titleMissing(title: string): boolean {
+  const t = title.trim();
+  return !t || t.toLowerCase() === 'untitled' || UUID_TITLE.test(t);
+}

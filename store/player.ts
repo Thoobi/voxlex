@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { secureJSONStorage } from '@/lib/secure_storage';
 import type { Book } from '@/service/book/books';
+import { displayAuthor } from '@/lib/book_text';
 
 /** The book open in the reader, shown in the mini/full player. */
 export interface CurrentlyPlayingProps {
@@ -57,7 +58,7 @@ export const usePlayerStore = create<PlayerState>()(
             currentlyPlaying: {
               id: book.id,
               name: book.title,
-              author: { name: book.author ?? '' },
+              author: { name: displayAuthor(book.author) ?? '' },
               coverUrl: book.cover_url,
               chapterIndex,
               chapterTitle,

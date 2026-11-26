@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { View, Text, Image, ActivityIndicator, Pressable } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Image, ActivityIndicator, Pressable, TextInput } from 'react-native';
 import {
   BottomSheetModal,
   BottomSheetScrollView,
@@ -8,11 +8,28 @@ import {
 } from '@gorhom/bottom-sheet';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookOpenIcon, ScanIcon, BookmarkSimpleIcon } from 'phosphor-react-native';
+import {
+  BookOpenIcon,
+  ScanIcon,
+  BookmarkSimpleIcon,
+  PencilSimpleIcon,
+} from 'phosphor-react-native';
+import { toast } from 'sonner-native';
+import { useBooks } from '@/hooks/books/books';
+import { useUpdateBook } from '@/hooks/books/update_book';
+import { fontvariants } from '@/components/style/fonts';
 import CustomButton from '@/components/ui/custom/button';
 import { useChapters } from '@/hooks/books/chapters';
 import { useChapter } from '@/hooks/books/chapter';
-import { pickStartChapter, chapterSnippet, capitalizeFirst, SCANNED_NOTICE } from '@/lib/book_text';
+import {
+  pickStartChapter,
+  chapterSnippet,
+  capitalizeFirst,
+  SCANNED_NOTICE,
+  bookNeedsDetails,
+  titleMissing,
+  displayAuthor,
+} from '@/lib/book_text';
 import { errorMessage } from '@/lib/errors';
 import type { Book } from '@/service/book/books';
 import { useTbr, useAddToTbr, useRemoveFromTbr } from '@/hooks/profile/tbr';
@@ -28,7 +45,51 @@ interface BookDetailsSheetProps {
 
 const COVER_WIDTH = 96;
 
-export default function BookDetailsSheet({ book, onClose, onStartReading }: BookDetailsSheetProps) {
+export default function BookDetailsSheet({
+  book: openedBook,
+  onClose,
+  onStartReading,
+}: BookDetailsSheetProps) {
+  // Follow the library's copy so an edited title/author shows here right away
+  const { data: books } = useBooks();
+  const book = books?.find((b) => b.id === openedBook.id) ?? openedBook;
+  const updateBook = useUpdateBook();
+  const needsDetails = bookNeedsDetails(book);
+  const [editing, setEditing] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
+  const [authorDraft, setAuthorDraft] = useState('');
+  const [editError, setEditError] = useState<string>();
+
+  const startEditing = () => {
+    // Prefill only real values: not "Untitled", a UUID or "Unknown Author"
+    const realTitle = titleMissing(book.title) ? '' : book.title;
+    setTitleDraft(realTitle);
+    setAuthorDraft(displayAuthor(book.author) ?? '');
+    setEditError(undefined);
+    setEditing(true);
+  };
+
+  const saveDetails = () => {
+    const title = titleDraft.trim();
+    const author = authorDraft.trim();
+    if (!title) return setEditError('Add a title');
+    const changes = {
+      ...(title !== book.title && { title: title.slice(0, 255) }),
+      ...(author && author !== book.author && { author: author.slice(0, 255) }),
+    };
+    if (Object.keys(changes).length === 0) return setEditing(false);
+    updateBook.mutate(
+      { bookId: book.id, ...changes },
+      {
+        onSuccess: () => {
+          setEditing(false);
+          toast.success('Details saved');
+        },
+        onError: (err) => setEditError(errorMessage(err)),
+      }
+    );
+  };
+
   const sheetRef = useRef<BottomSheetModal>(null);
   // The sheet is drawn outside the app's SafeAreaView, so keep the CTA clear of the Android
   // navigation bar / iOS home indicator ourselves.
@@ -123,12 +184,23 @@ export default function BookDetailsSheet({ book, onClose, onStartReading }: Book
               </View>
 
               <View className="flex flex-1 flex-col justify-center gap-1">
-                <Text className="font-promptMedium text-lg text-white" numberOfLines={3}>
-                  {capitalizeFirst(book.title)}
-                </Text>
-                {!!book.author && (
+                <View className="flex flex-row items-start gap-2">
+                  <Text className="flex-1 font-promptMedium text-lg text-white" numberOfLines={3}>
+                    {capitalizeFirst(book.title)}
+                  </Text>
+                  {!editing && (
+                    <Pressable
+                      onPress={startEditing}
+                      hitSlop={12}
+                      accessibilityRole="button"
+                      accessibilityLabel="Edit title and author">
+                      <PencilSimpleIcon size={18} color="#FFFFFF99" />
+                    </Pressable>
+                  )}
+                </View>
+                {!!displayAuthor(book.author) && (
                   <Text className="font-promptLight text-sm text-white/60" numberOfLines={2}>
-                    {book.author}
+                    {displayAuthor(book.author)}
                   </Text>
                 )}
                 <Text className="font-promptLight text-xs text-white/40">
@@ -136,6 +208,56 @@ export default function BookDetailsSheet({ book, onClose, onStartReading }: Book
                 </Text>
               </View>
             </View>
+
+            {editing ? (
+              <View className="flex flex-col gap-3 rounded-xl border border-base-border bg-white/[0.04] p-4">
+                <Text className="font-promptMedium text-sm text-white">Edit details</Text>
+                <DetailInput
+                  label="Title"
+                  value={titleDraft}
+                  onChangeText={setTitleDraft}
+                  autoFocus
+                />
+                <DetailInput label="Author" value={authorDraft} onChangeText={setAuthorDraft} />
+                {!!editError && (
+                  <Text className="font-promptLight text-xs text-red-400">{editError}</Text>
+                )}
+                <View className="flex flex-row justify-end gap-2">
+                  <Pressable
+                    onPress={() => setEditing(false)}
+                    className="rounded-full bg-white/10 px-4 py-2">
+                    <Text className="font-promptRegular text-xs text-white">Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={saveDetails}
+                    disabled={updateBook.isPending}
+                    className="rounded-full bg-white px-4 py-2">
+                    <Text className="font-promptMedium text-xs text-black">
+                      {updateBook.isPending ? 'Saving…' : 'Save'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              needsDetails && (
+                // The file had no usable title/author: ask the user to fill them in
+                <Pressable
+                  onPress={startEditing}
+                  accessibilityRole="button"
+                  className="flex flex-row items-center gap-3 rounded-lg border border-[#2D3FFF]/50 bg-[#2D3FFF]/15 px-3 py-3">
+                  <PencilSimpleIcon size={18} color="#FFFFFF" />
+                  <View className="flex-1">
+                    <Text className="font-promptMedium text-sm text-white">
+                      Add the book’s details
+                    </Text>
+                    <Text className="font-promptLight text-xs text-white/60">
+                      We couldn’t find its {titleMissing(book.title) ? 'title' : 'author'} in the
+                      file. Tap to add it.
+                    </Text>
+                  </View>
+                </Pressable>
+              )
+            )}
 
             {book.is_scanned && (
               <View className="flex flex-row items-start gap-2 rounded-lg border border-[#FFCC00]/30 bg-[#FFCC00]/10 px-3 py-2.5">
@@ -214,5 +336,33 @@ export default function BookDetailsSheet({ book, onClose, onStartReading }: Book
         </View>
       }
     </BottomSheetModal>
+  );
+}
+
+function DetailInput({
+  label,
+  value,
+  onChangeText,
+  autoFocus,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (v: string) => void;
+  autoFocus?: boolean;
+}) {
+  return (
+    <View className="flex flex-col gap-1">
+      <Text className="font-promptLight text-xs text-white/50">{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        autoFocus={autoFocus}
+        maxLength={255}
+        placeholder={label}
+        placeholderTextColor="#FFFFFF40"
+        style={{ fontFamily: fontvariants.promptRegular }}
+        className="border-b border-b-white/20 py-2 text-sm text-white"
+      />
+    </View>
   );
 }

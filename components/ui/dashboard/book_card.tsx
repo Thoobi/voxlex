@@ -4,7 +4,7 @@ import { View, Text, Image, Pressable, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BookOpenIcon, WarningCircleIcon, ScanIcon } from 'phosphor-react-native';
 import type { Book } from '@/service/book/books';
-import { capitalizeFirst } from '@/lib/book_text';
+import { capitalizeFirst, displayAuthor } from '@/lib/book_text';
 
 interface BookCardProps {
   book: Book;
@@ -99,14 +99,9 @@ export default function BookCard({ book, width, onPress, onLongPress }: BookCard
           <Text className="font-promptRegular text-sm text-white" numberOfLines={2}>
             {capitalizeFirst(book.title)}
           </Text>
-          {!!book.author && (
+          {!!displayAuthor(book.author) && (
             <Text className="font-promptLight text-xs text-white/50" numberOfLines={1}>
-              {book.author}
-            </Text>
-          )}
-          {isReady && book.total_chapters > 0 && (
-            <Text className="font-promptLight text-xs text-white/40">
-              {book.total_chapters} {book.total_chapters === 1 ? 'chapter' : 'chapters'}
+              {displayAuthor(book.author)}
             </Text>
           )}
         </View>
