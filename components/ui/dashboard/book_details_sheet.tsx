@@ -32,6 +32,7 @@ import {
 } from '@/lib/book_text';
 import { errorMessage } from '@/lib/errors';
 import type { Book } from '@/service/book/books';
+import { useHardwareBack } from '@/hooks/ui/hardware_back';
 import { useTbr, useAddToTbr, useRemoveFromTbr } from '@/hooks/profile/tbr';
 
 interface BookDetailsSheetProps {
@@ -98,6 +99,12 @@ export default function BookDetailsSheet({
 
   // Mounted fresh for each book (see the home screen) and presented on mount. A new instance
   // every time means no stale modal state can carry over between opens.
+  // Android back closes the sheet instead of leaving the screen
+  useHardwareBack(() => {
+    sheetRef.current?.dismiss();
+    return true;
+  });
+
   useEffect(() => {
     sheetRef.current?.present();
   }, []);

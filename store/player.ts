@@ -27,6 +27,14 @@ interface PlayerState {
   setCurrentlyPlaying: (currentlyPlaying: CurrentlyPlayingProps | null) => void;
   /** Called by the reader whenever a chapter is shown. Keeps favorite state for the same book. */
   setReading: (book: Book, chapterIndex: number, chapterTitle: string) => void;
+  /** Moves the player to another chapter of the current book, at its first paragraph. */
+  goToChapter: (chapterIndex: number, chapterTitle: string) => void;
+  /** Paragraph (display block) being narrated in the current chapter, starting at 0. */
+  blockIndex: number;
+  setBlockIndex: (blockIndex: number) => void;
+  /** The server has no narration configured (503): stop asking for it this session. */
+  narrationUnavailable: boolean;
+  setNarrationUnavailable: (narrationUnavailable: boolean) => void;
   clearCurrentlyPlaying: () => void;
   animateIndexValue: number;
   setAnimatedIndexValue: (animatedIndexValue: number) => void;
@@ -40,8 +48,8 @@ interface PlayerState {
 }
 
 /**
- * Player state. Only `currentlyPlaying` is persisted, so the book you were reading (and its
- * chapter) is back in the mini player after a restart. Playback/UI flags always start fresh.
+ * Player state. Only `currentlyPlaying` and `blockIndex` are persisted, so the book you were
+ * reading (chapter and paragraph) is back in the mini player after a restart. Playback/UI flags always start fresh.
  */
 export const usePlayerStore = create<PlayerState>()(
   persist(
@@ -54,7 +62,11 @@ export const usePlayerStore = create<PlayerState>()(
       setReading: (book, chapterIndex, chapterTitle) =>
         set((state) => {
           const total = Math.max(book.total_chapters, chapterIndex, 1);
+          const sameChapter =
+            state.currentlyPlaying?.id === book.id &&
+            state.currentlyPlaying.chapterIndex === chapterIndex;
           return {
+            blockIndex: sameChapter ? state.blockIndex : 0,
             currentlyPlaying: {
               id: book.id,
               name: book.title,
@@ -69,7 +81,25 @@ export const usePlayerStore = create<PlayerState>()(
             },
           };
         }),
-      clearCurrentlyPlaying: () => set({ currentlyPlaying: null, isPlaying: false }),
+      goToChapter: (chapterIndex, chapterTitle) =>
+        set((state) => {
+          const playing = state.currentlyPlaying;
+          if (!playing) return {};
+          return {
+            blockIndex: 0,
+            currentlyPlaying: {
+              ...playing,
+              chapterIndex,
+              chapterTitle,
+              progress: Math.round((chapterIndex / Math.max(playing.total_chapter, 1)) * 100),
+            },
+          };
+        }),
+      blockIndex: 0,
+      setBlockIndex: (blockIndex) => set({ blockIndex }),
+      narrationUnavailable: false,
+      setNarrationUnavailable: (narrationUnavailable) => set({ narrationUnavailable }),
+      clearCurrentlyPlaying: () => set({ currentlyPlaying: null, isPlaying: false, blockIndex: 0 }),
       animateIndexValue: 0,
       setAnimatedIndexValue: (animatedIndexValue) =>
         set(() => ({
@@ -101,7 +131,7 @@ export const usePlayerStore = create<PlayerState>()(
     {
       name: 'voxlex-player',
       storage: secureJSONStorage,
-      partialize: ({ currentlyPlaying }) => ({ currentlyPlaying }),
+      partialize: ({ currentlyPlaying, blockIndex }) => ({ currentlyPlaying, blockIndex }),
     }
   )
 );

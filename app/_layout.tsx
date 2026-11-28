@@ -20,7 +20,6 @@ import {
 } from 'expo-router';
 import { themes } from '@/components/style/theme';
 import * as SplashScreen from 'expo-splash-screen';
-import * as NavigationBar from 'expo-navigation-bar';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import AnimatedSplash from '@/components/animations/animatedSplash';
 // eslint-disable-next-line import/no-duplicates
@@ -165,7 +164,7 @@ export default function RootLayout() {
           {/* SafeAreaProvider above the modal provider too, so modals can read safe-area insets */}
           <SafeAreaProvider style={{ flex: 1 }}>
             <BottomSheetModalProvider>
-              <StatusBar style="light" backgroundColor="#000000" />
+              <StatusBar style="light" />
               <KeyboardProvider>
                 <View style={{ flex: 1 }}>
                   {!ready ? (

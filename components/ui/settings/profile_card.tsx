@@ -19,21 +19,12 @@ import { useUpdateProfile } from '@/hooks/user/update_profile';
 import { USERNAME_RE } from '@/service/auth';
 import { errorMessage } from '@/lib/errors';
 import { fontvariants } from '@/components/style/fonts';
+import { initials } from '@/components/ui/custom/avatar';
 
 const AVATAR_SIZE = 72;
 const BIO_MAX = 300;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // backend limit
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-
-const initials = (name: string) => {
-  const parts = name
-    .trim()
-    .split(/[\s._]+/)
-    .filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-};
 
 /** Avatar (tap to change/remove) + username (tap the pencil to edit) + email. */
 export default function ProfileCard() {

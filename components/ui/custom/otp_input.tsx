@@ -1,6 +1,13 @@
 import { fontvariants } from '@/components/style/fonts';
 import { useRef } from 'react';
-import { TextInput, Text, View, TextInputProps, Platform } from 'react-native';
+import {
+  TextInput,
+  Text,
+  View,
+  Platform,
+  type TextInputProps,
+  type TextInputInstance,
+} from 'react-native';
 
 interface CustomOtpInputProps extends TextInputProps {
   placeholder?: string;
@@ -26,7 +33,7 @@ export const CustomOtpInput: React.FC<CustomOtpInputProps> = ({
   ...rest
 }) => {
   const OTP_LENGTH = 5; // Backend sends 5-digit codes
-  const inputRefs = useRef<(TextInput | null)[]>([]);
+  const inputRefs = useRef<(TextInputInstance | null)[]>([]);
 
   const focusIndex = (i: number) => {
     if (i >= 0 && i < OTP_LENGTH) {
@@ -70,19 +77,15 @@ export const CustomOtpInput: React.FC<CustomOtpInputProps> = ({
     }
   };
 
-  const setInputRef = useRef(
-    Array.from({ length: OTP_LENGTH }, (_, i) => (ref: TextInput | null) => {
-      inputRefs.current[i] = ref;
-    })
-  ).current;
-
   return (
     <View className="flex flex-col gap-2">
       <View
         className={`flex w-full flex-row items-center gap-3 rounded-lg bg-transparent ${containerClassName}`}>
         {Array.from({ length: OTP_LENGTH }, (_, i) => (
           <TextInput
-            ref={setInputRef[i]}
+            ref={(ref) => {
+              inputRefs.current[i] = ref;
+            }}
             key={i}
             value={value?.[i]}
             onChangeText={(text) => handleChange(text, i)}
@@ -98,7 +101,6 @@ export const CustomOtpInput: React.FC<CustomOtpInputProps> = ({
         ))}
       </View>
       {error && <Text className="font-instrument text-xs text-red-500">{error}</Text>}
-      {}
     </View>
   );
 };

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,15 +8,20 @@ interface AnimatedSplashProps {
   onFinish: () => void;
 }
 
+const letters = 'VoxLex'.split('');
+
 export default function AnimatedSplash({ onFinish }: AnimatedSplashProps) {
-  const text = 'VoxLex';
-  const letters = text.split('');
+  // Latest onFinish, so the parent passing a new function each render doesn't restart the timer
+  const onFinishRef = useRef(onFinish);
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+  });
 
   // Clean trigger to call onFinish after the letters finish animating
   useEffect(() => {
     const totalDuration = letters.length * 100 + 800; // delay step * length + animation duration
     const timer = setTimeout(() => {
-      onFinish();
+      onFinishRef.current();
     }, totalDuration);
 
     return () => clearTimeout(timer);

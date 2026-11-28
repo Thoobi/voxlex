@@ -1,5 +1,7 @@
 import { fontvariants } from '@/components/style/fonts';
-import { TextInput, Text, View, TextInputProps } from 'react-native';
+import { useState } from 'react';
+import { TextInput, Text, View, Pressable, type TextInputProps } from 'react-native';
+import { EyeIcon, EyeSlashIcon } from 'phosphor-react-native';
 
 interface CustomInputProps extends TextInputProps {
   placeholder?: string;
@@ -24,6 +26,9 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   style,
   ...rest
 }) => {
+  // Password fields get an eye button to show / hide what's typed
+  const [revealed, setRevealed] = useState(false);
+
   return (
     <View className="flex flex-col gap-2">
       <View
@@ -36,10 +41,10 @@ export const CustomInput: React.FC<CustomInputProps> = ({
           placeholder={placeholder}
           placeholderTextColor={'#ffffff60'}
           value={value}
-          className={`font-promptRegular flex-1 pb-3 pt-8 text-base font-normal text-white ${className}`}
+          className={`flex-1 pb-3 pt-8 font-promptRegular text-base font-normal text-white ${className}`}
           style={[{ fontFamily: fontvariants.instrumentRegular }, style]}
           onChangeText={onChangeText}
-          secureTextEntry={secureTextEntry}
+          secureTextEntry={secureTextEntry && !revealed}
           // iOS's Strong Password AutoFill heuristic (usually triggered by the
           // second password-like field, i.e. "confirm password") can render
           // the typed text unmasked despite secureTextEntry — opting out via
@@ -47,6 +52,20 @@ export const CustomInput: React.FC<CustomInputProps> = ({
           // {...rest} spread so it isn't clobbered by an undefined from rest.
           textContentType={secureTextEntry ? 'oneTimeCode' : rest.textContentType}
         />
+        {secureTextEntry && (
+          <Pressable
+            onPress={() => setRevealed((v) => !v)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? 'Hide password' : 'Show password'}
+            className="pb-3 pt-8">
+            {revealed ? (
+              <EyeSlashIcon color="#ffffff99" size={20} />
+            ) : (
+              <EyeIcon color="#ffffff99" size={20} />
+            )}
+          </Pressable>
+        )}
       </View>
       {error && <Text className="font-instrument text-xs text-red-500">{error}</Text>}
     </View>

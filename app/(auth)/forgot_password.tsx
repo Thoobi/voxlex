@@ -118,7 +118,12 @@ export default function ForgotPassword() {
                   {info}
                 </Text>
               )}
-              <CustomOtpInput label="Code" value={code} onChangeText={setCode} error={errors.code} />
+              <CustomOtpInput
+                label="Code"
+                value={code}
+                onChangeText={setCode}
+                error={errors.code}
+              />
               <CustomInput
                 label="New Password"
                 placeholder="New Password"
@@ -145,7 +150,9 @@ export default function ForgotPassword() {
                   </Text>
                 ) : (
                   <Pressable onPress={() => sendCode(pendingEmail)} hitSlop={12}>
-                    <Text className="font-promptLight text-sm text-white underline">Resend code</Text>
+                    <Text className="font-promptLight text-sm text-white underline">
+                      Resend code
+                    </Text>
                   </Pressable>
                 )}
               </View>

@@ -1,5 +1,6 @@
 import { fontvariants } from '@/components/style/fonts';
-import { TextInput, Text, View, TextInputProps } from 'react-native';
+import { View, type TextInputProps } from 'react-native';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 
 interface CustomInputProps extends TextInputProps {
   placeholder?: string;
@@ -24,10 +25,14 @@ export const NoteInput: React.FC<CustomInputProps> = ({
     <View className="flex flex-col gap-2">
       <View
         className={`flex w-full flex-1 flex-row items-center gap-2 rounded-lg bg-transparent ${containerClassName}`}>
-        <TextInput
+        {/* Sheet-aware input: the sheet moves up with the keyboard instead of being covered */}
+        <BottomSheetTextInput
           {...rest}
           ref={(ref) => {
-            if (ref) ref.setNativeProps({ style: { fontFamily: fontvariants.promptExtraLight } });
+            // setNativeProps exists at runtime but isn't in the TextInput instance type
+            (ref as { setNativeProps?: (props: object) => void } | null)?.setNativeProps?.({
+              style: { fontFamily: fontvariants.promptExtraLight },
+            });
           }}
           placeholder={placeholder}
 

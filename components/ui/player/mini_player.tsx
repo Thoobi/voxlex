@@ -1,15 +1,15 @@
-import { useState } from 'react';
 import Svg, { Circle } from 'react-native-svg';
 import { useBottomSheet } from '@gorhom/bottom-sheet';
-import { View, Text, Image, Pressable } from 'react-native';
-import { PlayIcon, SkipForwardIcon, PauseIcon } from 'phosphor-react-native';
+import { View, Text, Image, Pressable, ActivityIndicator } from 'react-native';
+import { PlayIcon, SkipForwardIcon, PauseIcon, BookOpenIcon } from 'phosphor-react-native';
 import Animated, { useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { usePlayerStore } from '@/store/player';
 import { capitalizeFirst } from '@/lib/book_text';
-import { BookOpenIcon } from 'phosphor-react-native';
+import { useNarrationPreparing } from '@/hooks/player/narration_state';
 
 export default function CustomMiniPlayerHandle(props: any) {
   const { isPlaying, setIsPlaying, currentlyPlaying } = usePlayerStore();
+  const preparing = useNarrationPreparing();
   const { animatedIndex } = props;
   const { expand } = useBottomSheet();
 
@@ -106,7 +106,9 @@ export default function CustomMiniPlayerHandle(props: any) {
                 />
               </Svg>
             </View>
-            {isPlaying ? (
+            {preparing ? (
+              <ActivityIndicator color="#D9D9D9" size="small" />
+            ) : isPlaying ? (
               <PauseIcon color="#D9D9D9" size={20} weight="fill" />
             ) : (
               <PlayIcon color="#D9D9D9" size={20} weight="fill" />

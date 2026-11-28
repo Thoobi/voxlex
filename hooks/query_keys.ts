@@ -7,4 +7,6 @@ export const queryKeys = {
   shelfBooks: (shelfId: string) => ['shelves', shelfId, 'books'] as const,
   chapters: (bookId: string) => ['books', bookId, 'chapters'] as const,
   chapter: (bookId: string, index: number) => ['books', bookId, 'chapters', index] as const,
+  notes: (bookId: string) => ['books', bookId, 'notes'] as const,
+  narrationTimings: (url: string) => ['narration-timings', url] as const,
 };

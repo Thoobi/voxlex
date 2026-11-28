@@ -1,11 +1,16 @@
 import { usePlayerStore } from '@/store/player';
-import { useMemo } from 'react';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { View } from 'react-native';
 
 const BAR_COUNT = 24;
 const MIN_HEIGHT = 14;
 const MAX_HEIGHT = 40;
+
+// Random bar heights, picked once when the module loads (Math.random isn't allowed during render)
+const HEIGHTS = Array.from(
+  { length: BAR_COUNT },
+  () => Math.floor(Math.random() * (MAX_HEIGHT - MIN_HEIGHT)) + MIN_HEIGHT
+);
 
 function Bar({
   animateIndexValue,
@@ -34,19 +39,9 @@ export function ProgressBar() {
   const { currentlyPlaying } = usePlayerStore();
   const progressPercent = currentlyPlaying?.progress ?? 0;
 
-  // random heights generated once per mount, stable across re-renders
-  const heights = useMemo(
-    () =>
-      Array.from(
-        { length: BAR_COUNT },
-        () => Math.floor(Math.random() * (MAX_HEIGHT - MIN_HEIGHT)) + MIN_HEIGHT
-      ),
-    []
-  );
-
   return (
     <View className="w-full flex-row items-center justify-between px-5">
-      {heights.map((h, i) => (
+      {HEIGHTS.map((h, i) => (
         <Bar
           key={i}
           index={i}

@@ -1,46 +1,79 @@
 import { View, Text, Pressable } from 'react-native';
-import { HeartStraightIcon, QuotesIcon, NoteIcon } from 'phosphor-react-native';
-import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import {
+  HeartStraightIcon,
+  QuotesIcon,
+  NoteIcon,
+  BookOpenIcon,
+  type Icon,
+} from 'phosphor-react-native';
+import { BottomSheetScrollView, useBottomSheet } from '@gorhom/bottom-sheet';
+import { useRouter } from 'expo-router';
 import { usePlayerStore } from '@/store/player';
 
-export default function Essentials() {
-  const { currentlyPlaying, setIsFavorite, setIsNotes, setIsReadAlong, isNotes, isReadAlong } =
-    usePlayerStore();
+interface EssentialItem {
+  key: 'favorite' | 'readAlong' | 'notes' | 'reader';
+  /** Shown next to the icon; icon-only pills use it as the accessibility label */
+  label: string;
+  icon: Icon;
+  active: boolean;
+  iconOnly?: boolean;
+}
 
-  const EssentailList = [
+export default function Essentials() {
+  const router = useRouter();
+  // Rendered inside the full player, so this is the player sheet
+  const { collapse: collapsePlayer } = useBottomSheet();
+  const {
+    currentlyPlaying,
+    blockIndex,
+    setIsFavorite,
+    setIsNotes,
+    setIsReadAlong,
+    isNotes,
+    isReadAlong,
+  } = usePlayerStore();
+
+  const items: EssentialItem[] = [
     {
-      label: 'Add to Favorites',
+      key: 'favorite',
+      label: currentlyPlaying?.isFavorite ? 'Remove from favorites' : 'Add to favorites',
       icon: HeartStraightIcon,
       active: !!currentlyPlaying?.isFavorite,
+      iconOnly: true,
     },
-    {
-      label: 'Read Along',
-      icon: QuotesIcon,
-      active: isReadAlong,
-    },
-    {
-      label: 'Notes',
-      icon: NoteIcon,
-      active: isNotes,
-    },
+    { key: 'readAlong', label: 'Read Along', icon: QuotesIcon, active: isReadAlong },
+    { key: 'notes', label: 'Notes', icon: NoteIcon, active: isNotes },
+    { key: 'reader', label: 'Open in reader', icon: BookOpenIcon, active: false },
   ];
 
-  const handleWeight = (value: boolean) => {
-    if (value) {
-      return 'fill';
-    }
-    return 'regular';
+  // The reader page, at the chapter and paragraph the player is on
+  const openReader = () => {
+    if (!currentlyPlaying) return;
+    collapsePlayer();
+    router.push({
+      pathname: '/reader/[id]',
+      params: {
+        id: currentlyPlaying.id,
+        chapter: currentlyPlaying.chapterIndex,
+        block: blockIndex,
+      },
+    });
   };
 
-  const handleClick = (item: (typeof EssentailList)[0]) => {
-    if (item.label === 'Add to Favorites') {
-      setIsFavorite(!currentlyPlaying?.isFavorite);
-    }
-    if (item.label === 'Read Along') {
-      setIsReadAlong(!isReadAlong);
-    }
-    if (item.label === 'Notes') {
-      setIsNotes(!isNotes);
+  const handlePress = (item: EssentialItem) => {
+    switch (item.key) {
+      case 'favorite':
+        setIsFavorite(!currentlyPlaying?.isFavorite);
+        break;
+      case 'readAlong':
+        setIsReadAlong(!isReadAlong);
+        break;
+      case 'notes':
+        setIsNotes(!isNotes);
+        break;
+      case 'reader':
+        openReader();
+        break;
     }
   };
 
@@ -55,16 +88,23 @@ export default function Essentials() {
           paddingLeft: 20,
           paddingRight: 32,
         }}>
-        {EssentailList.map((item) => (
+        {items.map((item) => (
           <Pressable
-            key={item.label}
-            className="flex shrink-0 flex-row items-center gap-2 rounded-full bg-white/10 px-3 py-2.5"
-            onPress={() => handleClick(item)}>
-            <item.icon color="white" size={20} weight={handleWeight(item.active)} />
-            <Text
-              className={`${item.active ? 'font-promptRegular' : 'font-promptLight'} text-sm text-[#E3E3E3]`}>
-              {item.label}
-            </Text>
+            key={item.key}
+            accessibilityRole="button"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: item.active }}
+            className={`flex shrink-0 flex-row items-center gap-2 rounded-full bg-white/10 py-2.5 ${
+              item.iconOnly ? 'px-2.5' : 'px-3'
+            }`}
+            onPress={() => handlePress(item)}>
+            <item.icon color="white" size={20} weight={item.active ? 'fill' : 'regular'} />
+            {!item.iconOnly && (
+              <Text
+                className={`${item.active ? 'font-promptRegular' : 'font-promptLight'} text-sm text-[#E3E3E3]`}>
+                {item.label}
+              </Text>
+            )}
           </Pressable>
         ))}
       </BottomSheetScrollView>

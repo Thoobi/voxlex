@@ -8,13 +8,8 @@ import {
   BellIcon,
   TrashIcon,
   InfoIcon,
-  SignOutIcon,
-  UserMinusIcon,
 } from 'phosphor-react-native';
-import ProfileCard from '@/components/ui/settings/profile_card';
-import CharacterPicks from '@/components/ui/settings/character_picks';
 import { SettingsSection, SettingsRow } from '@/components/ui/settings/settings_row';
-import { useLogout } from '@/hooks/auth/logout';
 import { useDeleteLibrary } from '@/hooks/books/delete_library';
 import { useSettingsStore, type ReaderTextSize } from '@/store/settings';
 import { usePlayerStore } from '@/store/player';
@@ -56,7 +51,6 @@ function TextSizePicker() {
 }
 
 export default function Settings() {
-  const logout = useLogout();
   const deleteLibrary = useDeleteLibrary();
   // Leave room for the mini player + tab bar over the bottom of the screen
   const hasBook = usePlayerStore((s) => s.currentlyPlaying !== null);
@@ -81,12 +75,6 @@ export default function Settings() {
       ]
     );
 
-  const confirmLogout = () =>
-    Alert.alert('Log out?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Log out', style: 'destructive', onPress: () => logout.mutate() },
-    ]);
-
   return (
     <ScrollView
       className="flex-1 bg-black"
@@ -97,10 +85,6 @@ export default function Settings() {
         gap: 24,
       }}>
       <Text className="font-instrument text-3xl text-white">Settings</Text>
-
-      <ProfileCard />
-
-      <CharacterPicks />
 
       <SettingsSection title="Reading">
         <SettingsRow
@@ -156,17 +140,6 @@ export default function Settings() {
           value={Constants.expoConfig?.version ?? '—'}
           divider={false}
         />
-      </SettingsSection>
-
-      <SettingsSection title="Account">
-        <SettingsRow
-          icon={SignOutIcon}
-          label="Log out"
-          onPress={confirmLogout}
-          destructive
-          divider={false}
-        />
-        <SettingsRow icon={UserMinusIcon} label="Delete account" soon />
       </SettingsSection>
     </ScrollView>
   );

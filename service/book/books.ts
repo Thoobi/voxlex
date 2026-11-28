@@ -28,14 +28,34 @@ export interface Book {
 /** GET /books: the signed-in user's library. */
 export const getBooks = () => apiclient.get<{ books: Book[] }>('books');
 
-export interface ChapterSummary {
+/** idle → queued → processing → ready | failed. Narration only runs when the app asks for it. */
+export type TtsStatus = 'idle' | 'queued' | 'processing' | 'ready' | 'failed';
+
+/** A chapter's narration fields (also what POST …/narration returns). */
+export interface Narration {
+  chapter_index: number;
+  tts_status: TtsStatus | (string & {});
+  /** The narrated MP3, once ready */
+  audio_url: string | null;
+  /** JSON word timings (NarrationTimings), once ready */
+  audio_timings_url: string | null;
+  /** Seconds */
+  audio_duration: number | null;
+  /** Why the last narration failed */
+  tts_error: string | null;
+  /**
+   * 0–1 while processing, updated as each ~5,000-character piece finishes (short chapters jump
+   * from 0 to ready). null when not processing.
+   */
+  tts_progress?: number | null;
+}
+
+export interface ChapterSummary extends Narration {
   id: string;
   book_id: string;
   /** Starts at 1 */
   chapter_index: number;
   title: string;
-  audio_url: string | null;
-  tts_status: string;
   /** Characters in content_text */
   text_length: number;
   created_at: string;
@@ -92,7 +112,6 @@ export type Block =
 export interface Chapter extends Omit<ChapterSummary, 'text_length'> {
   /** 2 = paragraph/list/code/footnote blocks from the new parser; 1 (or missing) = old per-page text */
   blocks_version?: number;
-  content_html: string;
   /** What the TTS reads */
   content_text: string;
   blocks: Block[];
@@ -115,3 +134,34 @@ export const deleteBook = (bookId: string) => apiclient.delete(`books/${bookId}`
 /** PATCH /books/{id}: fixes the title and/or author (each 1–255 chars). Omitted fields are kept. */
 export const updateBook = (bookId: string, body: { title?: string; author?: string }) =>
   apiclient.patch<{ book: Book }>(`books/${bookId}`, body);
+
+/** One narrated word. start/end are seconds into the audio. */
+export interface NarrationWord {
+  text: string;
+  start: number;
+  end: number;
+  /** UTF-16 offsets into content_text, -1 when unknown */
+  text_start: number;
+  text_end: number;
+}
+
+/** The file at `audio_timings_url`. */
+export interface NarrationTimings {
+  content_type: string;
+  duration: number;
+  words: NarrationWord[];
+}
+
+/**
+ * Queues narration (billed per character). 202 when queued now; 200 with the current state when
+ * it's already queued, processing or ready. 503 = narration isn't configured on the server.
+ */
+export const narrateChapter = (bookId: string, index: number) =>
+  apiclient.post<{ narration: Narration }>(`books/${bookId}/chapters/${index}/narration`, {});
+
+/** Public R2 file, not an API endpoint. */
+export async function getNarrationTimings(url: string): Promise<NarrationTimings> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Couldn’t load the narration timings (${res.status})`);
+  return res.json();
+}

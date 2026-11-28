@@ -1,5 +1,7 @@
 import { FAB_STYLE, FAB_SIZE, FabBackground } from '@/components/ui/custom/fab_style';
-import { useEffect } from 'react';
+import { useEffect, type ComponentRef, type RefObject } from 'react';
+import { BlurView } from 'expo-blur';
+import { BLUR_METHOD, CAN_BLUR } from '@/lib/blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, Pressable, StyleSheet, BackHandler, useWindowDimensions } from 'react-native';
 import { Portal } from '@gorhom/portal';
@@ -73,8 +75,8 @@ const ROW_SPACING = 68;
 // Eased (no spring), so nothing bounces
 const OPEN_TIMING = { duration: 220, easing: Easing.out(Easing.cubic) };
 const STAGGER_MS = 45;
-// Backdrop darkness (a true blur would need expo-blur, a native module → dev client rebuild)
-const BACKDROP_OPACITY = 0.9;
+// Dim over the blurred screen, so the menu reads clearly. Without blur (older Android) it's darker.
+const BACKDROP_OPACITY = CAN_BLUR ? 0.45 : 0.9;
 
 interface AddActionsSheetProps {
   /** Render only while open; the menu animates in on mount. */
@@ -82,12 +84,15 @@ interface AddActionsSheetProps {
   onSelect: (action: AddAction) => void;
   /** Distance of the + button from the bottom of the screen. */
   fabBottom: number;
+  /** The screen to blur behind the menu: a BlurTargetView's ref (needed on Android). */
+  blurTarget?: RefObject<ComponentRef<typeof View> | null>;
 }
 
 export default function AddActionsSheet({
   onClose,
   onSelect,
   fabBottom: fabBottomInApp,
+  blurTarget,
 }: AddActionsSheetProps) {
   const { width: screenWidth } = useWindowDimensions();
   // The overlay fills the whole window (behind the navigation bar), but the home screen's + is
@@ -135,6 +140,15 @@ export default function AddActionsSheet({
     <Portal hostName={APP_PORTAL_HOST}>
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
+          {CAN_BLUR && (
+            <BlurView
+              blurTarget={blurTarget}
+              blurMethod={BLUR_METHOD}
+              intensity={60}
+              tint="dark"
+              style={StyleSheet.absoluteFill}
+            />
+          )}
           <Pressable
             style={[
               StyleSheet.absoluteFill,

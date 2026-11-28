@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
+import { BlurTargetView } from 'expo-blur';
 import {
   View,
   Text,
@@ -52,6 +53,7 @@ export default function Home() {
   // The + floats just above whatever sits at the bottom: the mini player when a book is open,
   // otherwise the tab bar.
   const hasBook = usePlayerStore((s) => s.currentlyPlaying !== null);
+  const libraryRef = useRef<ComponentRef<typeof View>>(null);
   const fabBottom = (hasBook ? PLAYER_COLLAPSED_HEIGHT : TAB_BAR_HEIGHT) + FAB_GAP;
 
   const handleAddAction = (action: AddAction) => {
@@ -75,71 +77,74 @@ export default function Home() {
 
   return (
     <View className="flex-1 bg-black">
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingHorizontal: H_PADDING,
-          paddingTop: 16,
-          paddingBottom: BOTTOM_OVERLAY_SPACE,
-          backgroundColor: '#000000',
-        }}
-        refreshControl={
-          <RefreshControl
-            refreshing={pulling}
-            onRefresh={onPullRefresh}
-            tintColor="#FFFFFF"
-            colors={['#FFFFFF']}
-            progressBackgroundColor="#1E1E1E"
-          />
-        }>
-        <View className="flex flex-col gap-4">
-          <Text className="font-instrument text-2xl text-white">Your Library</Text>
-          {!!books && <ScannedNotice books={books} />}
+      {/* What the Add to library menu blurs behind it (Android needs an explicit target) */}
+      <BlurTargetView ref={libraryRef} style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: H_PADDING,
+            paddingTop: 16,
+            paddingBottom: BOTTOM_OVERLAY_SPACE,
+            backgroundColor: '#000000',
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={pulling}
+              onRefresh={onPullRefresh}
+              tintColor="#FFFFFF"
+              colors={['#FFFFFF']}
+              progressBackgroundColor="#1E1E1E"
+            />
+          }>
+          <View className="flex flex-col gap-4">
+            <Text className="font-instrument text-xl text-white/80">Your Library</Text>
+            {!!books && <ScannedNotice books={books} />}
 
-          {isPending ? (
-            <ActivityIndicator color="#FFFFFF" className="py-10" />
-          ) : isError ? (
-            <View className="flex flex-col items-start gap-2 py-6">
-              <Text className="font-promptLight text-sm text-red-400">
-                {errorMessage(error, { 401: 'Your session expired. Please log in again.' })}
-              </Text>
-              <Pressable onPress={() => refetch()} hitSlop={12}>
-                <Text className="font-promptLight text-sm text-white underline">Try again</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <>
-              <View className="flex flex-row flex-wrap" style={{ columnGap: GAP, rowGap: 20 }}>
-                {books.map((book) => (
-                  // Deleted cards shrink away; the rest slide into the gap
-                  <Animated.View
-                    key={book.id}
-                    exiting={ZoomOut.duration(220)}
-                    layout={LinearTransition.duration(240)}
-                    // Hidden while its lifted copy is shown in the actions overlay
-                    style={{ opacity: actionsFor?.book.id === book.id ? 0 : 1 }}>
-                    <BookCard
-                      book={book}
-                      width={cardWidth}
-                      onPress={handleBookPress}
-                      onLongPress={(b, rect) => {
-                        // Only one overlay at a time (and no lingering details sheet)
-                        setSelectedBook(null);
-                        setActionsFor({ book: b, rect });
-                      }}
-                    />
-                  </Animated.View>
-                ))}
-              </View>
-              {books.length === 0 && (
-                <Text className="font-promptLight text-sm text-white/50">
-                  No books yet. Tap + to add an EPUB or PDF.
+            {isPending ? (
+              <ActivityIndicator color="#FFFFFF" className="py-10" />
+            ) : isError ? (
+              <View className="flex flex-col items-start gap-2 py-6">
+                <Text className="font-promptLight text-sm text-red-400">
+                  {errorMessage(error, { 401: 'Your session expired. Please log in again.' })}
                 </Text>
-              )}
-            </>
-          )}
-        </View>
-      </ScrollView>
+                <Pressable onPress={() => refetch()} hitSlop={12}>
+                  <Text className="font-promptLight text-sm text-white underline">Try again</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <View className="flex flex-row flex-wrap" style={{ columnGap: GAP, rowGap: 20 }}>
+                  {books.map((book) => (
+                    // Deleted cards shrink away; the rest slide into the gap
+                    <Animated.View
+                      key={book.id}
+                      exiting={ZoomOut.duration(220)}
+                      layout={LinearTransition.duration(240)}
+                      // Hidden while its lifted copy is shown in the actions overlay
+                      style={{ opacity: actionsFor?.book.id === book.id ? 0 : 1 }}>
+                      <BookCard
+                        book={book}
+                        width={cardWidth}
+                        onPress={handleBookPress}
+                        onLongPress={(b, rect) => {
+                          // Only one overlay at a time (and no lingering details sheet)
+                          setSelectedBook(null);
+                          setActionsFor({ book: b, rect });
+                        }}
+                      />
+                    </Animated.View>
+                  ))}
+                </View>
+                {books.length === 0 && (
+                  <Text className="font-promptLight text-sm text-white/50">
+                    No books yet. Tap + to add an EPUB or PDF.
+                  </Text>
+                )}
+              </>
+            )}
+          </View>
+        </ScrollView>
+      </BlurTargetView>
 
       <Pressable
         onPress={() => setShowAddActions(true)}
@@ -165,6 +170,7 @@ export default function Home() {
       {showAddActions && (
         <AddActionsSheet
           fabBottom={fabBottom}
+          blurTarget={libraryRef}
           onClose={() => setShowAddActions(false)}
           onSelect={handleAddAction}
         />

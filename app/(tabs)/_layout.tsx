@@ -8,15 +8,34 @@ import { useRef, useMemo, useEffect, useCallback } from 'react';
 import CustomMiniPlayerHandle from '@/components/ui/player/mini_player';
 import { FullScreenPlayerUI } from '@/components/ui/player/full_player';
 import CustomHeader from '@/components/ui/dashboard/header';
+import UserAvatar from '@/components/ui/custom/avatar';
 import { useMe } from '@/hooks/user/me';
 import { usePlayerStore } from '@/store/player';
 import { PLAYER_COLLAPSED_HEIGHT } from '@/constant';
+import { useHardwareBack } from '@/hooks/ui/hardware_back';
+
+type TabIconProps = { focused: boolean; color: string; size: number };
+
+const glyph =
+  (Icon: typeof HouseIcon) =>
+  ({ focused, color, size }: TabIconProps) => (
+    <Icon color={color} size={size} weight={focused ? 'fill' : 'regular'} />
+  );
 
 // Static, so navigating never rebuilds the navigator's options. Only Home shows the header.
 const TABS = [
-  { name: 'home', label: 'Home', icon: HouseIcon, header: true },
-  { name: 'shelves', label: 'Shelves', icon: BooksIcon, header: false },
-  { name: 'settings', label: 'Settings', icon: GearSixIcon, header: false },
+  { name: 'home', label: 'Home', icon: glyph(HouseIcon), header: true },
+  { name: 'shelves', label: 'Shelves', icon: glyph(BooksIcon), header: false },
+  { name: 'settings', label: 'Settings', icon: glyph(GearSixIcon), header: false },
+  // The profile tab shows the user's own avatar, ringed when focused
+  {
+    name: 'profile',
+    label: 'Profile',
+    icon: ({ focused, color, size }: TabIconProps) => (
+      <UserAvatar size={size + 2} ringColor={focused ? color : undefined} />
+    ),
+    header: false,
+  },
 ] as const;
 
 // No fade on tab switches: the new tab shows immediately
@@ -29,15 +48,8 @@ const TAB_OPTIONS = Object.fromEntries(
       title: tab.label,
       headerShown: tab.header,
       ...(tab.header && { header: () => <CustomHeader /> }),
-      tabBarIcon: ({
-        focused,
-        color,
-        size,
-      }: {
-        focused: boolean;
-        color: unknown;
-        size: number;
-      }) => <tab.icon color={color as string} size={size} weight={focused ? 'fill' : 'regular'} />,
+      tabBarIcon: (props: { focused: boolean; color: unknown; size: number }) =>
+        tab.icon({ ...props, color: props.color as string }),
     },
   ])
 );
@@ -50,11 +62,22 @@ export default function TabsLayout() {
   const animatedSheetIndex = useSharedValue(0);
   // The player only exists while a book is open in the reader
   const hasBook = usePlayerStore((s) => s.currentlyPlaying !== null);
+  // While Read Along / Notes is open, drags inside it must not reach the player sheet: scrolling
+  // their content back to the top would otherwise collapse the whole player
+  const hasPanelOpen = usePlayerStore((s) => s.isReadAlong || s.isNotes);
 
   // With no player, the sheet index must read as collapsed so the tab bar stays visible
   useEffect(() => {
     if (!hasBook) animatedSheetIndex.value = 0;
   }, [hasBook, animatedSheetIndex]);
+
+  // Android back collapses the open player first (Read Along / Notes, on top of it, close before
+  // this), and only then navigates back or leaves the app
+  useHardwareBack(() => {
+    if (!hasBook || animatedSheetIndex.get() < 0.5) return false;
+    bottomSheetRef.current?.collapse();
+    return true;
+  });
 
   const renderTabBar = useCallback(
     (props: Parameters<typeof CustomTabBar>[0]) => (
@@ -81,7 +104,7 @@ export default function TabsLayout() {
             animatedIndex={animatedSheetIndex}
             enableOverDrag={false}
             enableDynamicSizing={false}
-            enableContentPanningGesture={true}
+            enableContentPanningGesture={!hasPanelOpen}
             snapPoints={snapPoints}
             activeOffsetY={[-9, 9]}
             failOffsetX={[-9, 9]}

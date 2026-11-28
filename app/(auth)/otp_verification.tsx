@@ -63,7 +63,8 @@ export default function OtpVerification() {
         setInfo(`A new code was sent to ${pendingEmail}`);
         setResendIn(RESEND_COOLDOWN);
       },
-      onError: (err) => setError(errorMessage(err, { 429: 'Please wait a minute before resending' })),
+      onError: (err) =>
+        setError(errorMessage(err, { 429: 'Please wait a minute before resending' })),
     });
   };
 
