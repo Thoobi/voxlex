@@ -8,7 +8,9 @@ import { capitalizeFirst } from '@/lib/book_text';
 import { useNarrationPreparing } from '@/hooks/player/narration_state';
 
 export default function CustomMiniPlayerHandle(props: any) {
-  const { isPlaying, setIsPlaying, currentlyPlaying } = usePlayerStore();
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const setIsPlaying = usePlayerStore((s) => s.setIsPlaying);
+  const currentlyPlaying = usePlayerStore((s) => s.currentlyPlaying);
   const preparing = useNarrationPreparing();
   const { animatedIndex } = props;
   const { expand } = useBottomSheet();

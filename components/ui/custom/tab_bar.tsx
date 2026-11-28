@@ -1,5 +1,6 @@
 import { Pressable, Text } from 'react-native';
 import { colors } from '@/components/style/color';
+import { useUserstore } from '@/store/user';
 import type { IconWeight } from 'phosphor-react-native';
 import Animated, {
   useAnimatedStyle,
@@ -40,6 +41,7 @@ export default function CustomTabBar({
   navigateToTab,
   animatedIndex,
 }: CustomTabBarProps) {
+  const username = useUserstore((s) => s.username);
   const tabBarStyle = useAnimatedStyle(() => {
     if (!animatedIndex) return {};
     const opacity = interpolate(animatedIndex.value, [0, 0.6], [1, 0], Extrapolation.CLAMP);
@@ -74,9 +76,11 @@ export default function CustomTabBar({
         tabBarStyle,
       ]}>
       {state.routes.map((route, index) => {
+        // The profile tab is labelled with the user's name, under their avatar
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
-        const label = options.title ?? route.name;
+        const label =
+          route.name === 'profile' && username ? username : (options.title ?? route.name);
         const color = isFocused ? colors.foundations.base.white : colors.foundations.grey[4];
 
         const onPress = () => {
@@ -107,7 +111,11 @@ export default function CustomTabBar({
               size: 26,
               weight: isFocused ? 'fill' : 'regular',
             })}
-            <Text className="font-promptLight text-sm" style={{ color }}>
+            <Text
+              className="max-w-[80px] font-promptLight text-sm"
+              style={{ color }}
+              numberOfLines={1}
+              ellipsizeMode="tail">
               {label}
             </Text>
           </Pressable>

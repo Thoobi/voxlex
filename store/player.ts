@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { secureJSONStorage } from '@/lib/secure_storage';
+import { batchedSecureJSONStorage } from '@/lib/secure_storage';
 import type { Book } from '@/service/book/books';
 import { displayAuthor } from '@/lib/book_text';
 
@@ -45,6 +45,21 @@ interface PlayerState {
   setIsReadAlong: (isReadAlong: boolean) => void;
   isNotes: boolean;
   setIsNotes: (isNotes: boolean) => void;
+  /**
+   * Read Along / Notes were opened at least once for this book. They're created on first open,
+   * then kept and slid in and out, so opening and closing again is just the animation.
+   */
+  readAlongMounted: boolean;
+  notesMounted: boolean;
+  /**
+   * The seek bar is being dragged: the narrated paragraph follows the finger, and the audio
+   * jumps there only when it's let go.
+   */
+  scrubbing: boolean;
+  setScrubbing: (scrubbing: boolean) => void;
+  /** Position through the current chapter, 0–1, smooth within a paragraph while audio plays */
+  chapterProgress: number;
+  setChapterProgress: (chapterProgress: number) => void;
 }
 
 /**
@@ -53,13 +68,28 @@ interface PlayerState {
  */
 export const usePlayerStore = create<PlayerState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       currentlyPlaying: null,
       setCurrentlyPlaying: (currentlyPlaying) =>
         set(() => ({
           currentlyPlaying: currentlyPlaying,
         })),
-      setReading: (book, chapterIndex, chapterTitle) =>
+      setReading: (book, chapterIndex, chapterTitle) => {
+        // Nothing changed (the reader re-opening the same chapter): don't touch the store, or the
+        // player, mini player and everything showing the book would redraw for nothing
+        const playing = get().currentlyPlaying;
+        if (
+          playing &&
+          playing.id === book.id &&
+          playing.chapterIndex === chapterIndex &&
+          playing.chapterTitle === chapterTitle &&
+          playing.name === book.title &&
+          playing.coverUrl === book.cover_url &&
+          playing.author.name === (displayAuthor(book.author) ?? '') &&
+          playing.total_chapter === Math.max(book.total_chapters, chapterIndex, 1)
+        ) {
+          return;
+        }
         set((state) => {
           const total = Math.max(book.total_chapters, chapterIndex, 1);
           const sameChapter =
@@ -80,7 +110,8 @@ export const usePlayerStore = create<PlayerState>()(
                 state.currentlyPlaying?.id === book.id && state.currentlyPlaying.isFavorite,
             },
           };
-        }),
+        });
+      },
       goToChapter: (chapterIndex, chapterTitle) =>
         set((state) => {
           const playing = state.currentlyPlaying;
@@ -99,7 +130,16 @@ export const usePlayerStore = create<PlayerState>()(
       setBlockIndex: (blockIndex) => set({ blockIndex }),
       narrationUnavailable: false,
       setNarrationUnavailable: (narrationUnavailable) => set({ narrationUnavailable }),
-      clearCurrentlyPlaying: () => set({ currentlyPlaying: null, isPlaying: false, blockIndex: 0 }),
+      clearCurrentlyPlaying: () =>
+        set({
+          currentlyPlaying: null,
+          isPlaying: false,
+          blockIndex: 0,
+          isReadAlong: false,
+          isNotes: false,
+          readAlongMounted: false,
+          notesMounted: false,
+        }),
       animateIndexValue: 0,
       setAnimatedIndexValue: (animatedIndexValue) =>
         set(() => ({
@@ -119,18 +159,21 @@ export const usePlayerStore = create<PlayerState>()(
         })),
       isReadAlong: false,
       setIsReadAlong: (isReadAlong) =>
-        set(() => ({
-          isReadAlong: isReadAlong,
-        })),
+        set((state) => ({ isReadAlong, readAlongMounted: state.readAlongMounted || isReadAlong })),
       isNotes: false,
       setIsNotes: (isNotes) =>
-        set(() => ({
-          isNotes: isNotes,
-        })),
+        set((state) => ({ isNotes, notesMounted: state.notesMounted || isNotes })),
+      readAlongMounted: false,
+      notesMounted: false,
+      scrubbing: false,
+      setScrubbing: (scrubbing) => set({ scrubbing }),
+      chapterProgress: 0,
+      setChapterProgress: (chapterProgress) => set({ chapterProgress }),
     }),
     {
       name: 'voxlex-player',
-      storage: secureJSONStorage,
+      // Batched: blockIndex changes every few seconds while playing
+      storage: batchedSecureJSONStorage,
       partialize: ({ currentlyPlaying, blockIndex }) => ({ currentlyPlaying, blockIndex }),
     }
   )

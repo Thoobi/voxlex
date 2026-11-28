@@ -1,33 +1,47 @@
 import { View, Text, ScrollView, Image, Platform, type TextStyle } from 'react-native';
-import { splitByMarks, type DisplayBlock } from '@/lib/clean_blocks';
+import type { DisplayBlock } from '@/lib/clean_blocks';
+import { HIGHLIGHT_BG, segmentText, type TextRange } from '@/lib/highlights';
 import type { TextMark } from '@/service/book/books';
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 const ICON_SIZE = 28;
 
-/** Paragraph text with its marks applied: citations ("[2]", "[Krakowiak, 2009]") small and dim. */
+/**
+ * Paragraph text with its marks applied: citations ("[2]", "[Krakowiak, 2009]") small and dim,
+ * the reader's highlights as a soft colour behind the text.
+ */
 function MarkedText({
   text,
   marks,
+  highlights,
   className,
   style,
 }: {
   text: string;
   marks?: TextMark[];
+  highlights?: TextRange[];
   className: string;
   style?: TextStyle;
 }) {
   return (
     <Text className={className} style={style}>
-      {splitByMarks(text, marks).map((part, i) =>
-        part.mark?.type === 'citation' ? (
-          <Text key={i} className="font-promptLight text-xs text-white/40">
+      {segmentText(text, marks, highlights).map((part, i) => {
+        const bg = part.color ? { backgroundColor: HIGHLIGHT_BG[part.color] } : undefined;
+        if (part.citation) {
+          return (
+            <Text key={i} className="font-promptLight text-xs text-white/40" style={bg}>
+              {part.text}
+            </Text>
+          );
+        }
+        return bg ? (
+          <Text key={i} style={bg}>
             {part.text}
           </Text>
         ) : (
           part.text
-        )
-      )}
+        );
+      })}
     </Text>
   );
 }
@@ -41,7 +55,16 @@ function headingStyle(level: number | undefined, base: TextStyle): TextStyle {
   };
 }
 
-export function ChapterBlock({ block, textStyle }: { block: DisplayBlock; textStyle: TextStyle }) {
+export function ChapterBlock({
+  block,
+  textStyle,
+  highlights,
+}: {
+  block: DisplayBlock;
+  textStyle: TextStyle;
+  /** The reader's highlights in this block (text blocks only) */
+  highlights?: TextRange[];
+}) {
   switch (block.type) {
     case 'heading':
       return (
@@ -57,6 +80,7 @@ export function ChapterBlock({ block, textStyle }: { block: DisplayBlock; textSt
         <MarkedText
           text={block.text ?? ''}
           marks={block.marks}
+          highlights={highlights}
           style={textStyle}
           className="font-promptLight text-white/85"
         />

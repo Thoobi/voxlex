@@ -23,15 +23,12 @@ export default function Essentials() {
   const router = useRouter();
   // Rendered inside the full player, so this is the player sheet
   const { collapse: collapsePlayer } = useBottomSheet();
-  const {
-    currentlyPlaying,
-    blockIndex,
-    setIsFavorite,
-    setIsNotes,
-    setIsReadAlong,
-    isNotes,
-    isReadAlong,
-  } = usePlayerStore();
+  const currentlyPlaying = usePlayerStore((s) => s.currentlyPlaying);
+  const isNotes = usePlayerStore((s) => s.isNotes);
+  const isReadAlong = usePlayerStore((s) => s.isReadAlong);
+  const setIsFavorite = usePlayerStore((s) => s.setIsFavorite);
+  const setIsNotes = usePlayerStore((s) => s.setIsNotes);
+  const setIsReadAlong = usePlayerStore((s) => s.setIsReadAlong);
 
   const items: EssentialItem[] = [
     {
@@ -55,7 +52,8 @@ export default function Essentials() {
       params: {
         id: currentlyPlaying.id,
         chapter: currentlyPlaying.chapterIndex,
-        block: blockIndex,
+        // Read at press time, not subscribed: it changes every paragraph while playing
+        block: usePlayerStore.getState().blockIndex,
       },
     });
   };

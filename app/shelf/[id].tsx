@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSheetItem } from '@/hooks/ui/sheet_item';
 import { toast } from 'sonner-native';
 import {
   View,
@@ -41,7 +42,8 @@ export default function ShelfScreen() {
   const deleteShelf = useDeleteShelf();
   const removeBook = useRemoveBookFromShelf();
   const [editing, setEditing] = useState(false);
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  // The book in the details sheet (kept while it slides closed) and whether it's open
+  const [selectedBook, detailsOpen, setSelectedBook] = useSheetItem<Book>();
   const handleBookPress = useBookPress(setSelectedBook);
 
   const { width } = useWindowDimensions();
@@ -173,8 +175,8 @@ export default function ShelfScreen() {
       )}
       {selectedBook && (
         <BookDetailsSheet
-          key={`details-${selectedBook.id}`}
           book={selectedBook}
+          open={detailsOpen}
           onClose={() => setSelectedBook(null)}
           onStartReading={(book, chapterIndex) => {
             setSelectedBook(null);

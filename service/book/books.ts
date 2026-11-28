@@ -1,4 +1,5 @@
 import { apiclient } from '@/service/apiclient';
+import type { ReadingPosition } from '@/service/reading';
 
 // Shapes from https://voxlex-backend.onrender.com/openapi.yaml
 
@@ -21,6 +22,8 @@ export interface Book {
   is_scanned: boolean;
   /** Shelves this book is on, in shelf order */
   shelf_ids?: string[];
+  /** Where the reader marked they stopped, if they did */
+  progress?: ReadingPosition | null;
   created_at: string;
   updated_at: string;
 }

@@ -11,7 +11,7 @@ import '@/store/auth'; // registers the session-ended cleanup
 import { useIsAuthenticated } from '@/store/session';
 import { queryClient } from '@/lib/query_client';
 import {
-  Slot,
+  Stack,
   useRouter,
   useSegments,
   ThemeProvider,
@@ -57,6 +57,17 @@ SplashScreen.preventAutoHideAsync();
 
 // The app is dark-only. Without this, every navigator paints React Navigation's light default
 // background behind its screens (visible on the auth screens and during fade transitions).
+/**
+ * A native stack at the root: the reader, a shelf and the word bank slide in on top of the tabs,
+ * which stay alive underneath. (With <Slot />, every page change tore down the whole tab area,
+ * player included, and rebuilt it on the way back.)
+ */
+const ROOT_STACK_OPTIONS = {
+  headerShown: false,
+  animation: 'slide_from_right',
+  contentStyle: { backgroundColor: '#000000' },
+} as const;
+
 const navigationTheme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: '#000000', card: '#000000' },
@@ -174,7 +185,11 @@ export default function RootLayout() {
                       edges={['top', 'right', 'left', 'bottom']}
                       style={{ flex: 1, backgroundColor: isAuthRoute ? '#0a0a0a' : '#000000' }}>
                       <ThemeProvider value={navigationTheme}>
-                        <Slot />
+                        <Stack screenOptions={ROOT_STACK_OPTIONS}>
+                          {/* Signing in / out swaps whole areas: fade, don't slide */}
+                          <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+                          <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                        </Stack>
                       </ThemeProvider>
                     </SafeAreaView>
                   )}

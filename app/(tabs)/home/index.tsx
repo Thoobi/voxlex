@@ -1,4 +1,5 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { useSheetItem } from '@/hooks/ui/sheet_item';
 import { BlurTargetView } from 'expo-blur';
 import {
   View,
@@ -39,12 +40,22 @@ export default function Home() {
   const { data: books, isPending, isError, error, refetch } = useBooks();
   const { width: screenWidth } = useWindowDimensions();
   const router = useRouter();
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  // The book in the details sheet (kept while it slides closed) and whether it's open
+  const [selectedBook, detailsOpen, setSelectedBook] = useSheetItem<Book>();
   // Ready → details sheet; processing/failed → say so (every tap gets a response)
   const handleBookPress = useBookPress(setSelectedBook);
   // Long-pressed book + where its card sits, for the lift-out Edit / Delete menu
   const [actionsFor, setActionsFor] = useState<{ book: Book; rect: CardRect } | null>(null);
   const [shelvesFor, setShelvesFor] = useState<Book | null>(null);
+  // Stable, so memoized book cards don't re-render when something else on this screen changes
+  const handleBookLongPress = useCallback(
+    (book: Book, rect: CardRect) => {
+      // Only one overlay at a time (and no lingering details sheet)
+      setSelectedBook(null);
+      setActionsFor({ book, rect });
+    },
+    [setSelectedBook]
+  );
   const [showAddActions, setShowAddActions] = useState(false);
   // Same file already uploaded (409): offer to open that book's details instead
   const { pickAndUpload, isUploading } = usePickAndUploadBook({
@@ -126,11 +137,7 @@ export default function Home() {
                         book={book}
                         width={cardWidth}
                         onPress={handleBookPress}
-                        onLongPress={(b, rect) => {
-                          // Only one overlay at a time (and no lingering details sheet)
-                          setSelectedBook(null);
-                          setActionsFor({ book: b, rect });
-                        }}
+                        onLongPress={handleBookLongPress}
                       />
                     </Animated.View>
                   ))}
@@ -193,8 +200,8 @@ export default function Home() {
       )}
       {selectedBook && (
         <BookDetailsSheet
-          key={`details-${selectedBook.id}`}
           book={selectedBook}
+          open={detailsOpen}
           onClose={() => setSelectedBook(null)}
           onStartReading={startReading}
         />

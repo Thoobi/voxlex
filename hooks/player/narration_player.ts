@@ -33,6 +33,8 @@ export function useNarrationPlayer(): { hasAudio: boolean } {
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const setIsPlaying = usePlayerStore((s) => s.setIsPlaying);
   const narrationUnavailable = usePlayerStore((s) => s.narrationUnavailable);
+  const scrubbing = usePlayerStore((s) => s.scrubbing);
+  const setChapterProgress = usePlayerStore((s) => s.setChapterProgress);
   const setNarrationUnavailable = usePlayerStore((s) => s.setNarrationUnavailable);
   const { chapter, blocks, blockIndex, chapterIndex, hasNextChapter, nextChapter, setBlockIndex } =
     usePlayerChapter();
@@ -151,13 +153,14 @@ export function useNarrationPlayer(): { hasAudio: boolean } {
   }, [blockIndex]);
 
   useEffect(() => {
-    if (!audioUrl || !status.isLoaded || !starts || !pendingSeek.current) return;
+    // While the seek bar is dragged, seek once it's let go
+    if (scrubbing || !audioUrl || !status.isLoaded || !starts || !pendingSeek.current) return;
     pendingSeek.current = false;
     const target = starts[blockIndex] ?? 0;
     audioBlock.current = blockIndex;
     seekTarget.current = target;
     player.seekTo(target).catch(() => {});
-  }, [audioUrl, status.isLoaded, starts, blockIndex, player]);
+  }, [scrubbing, audioUrl, status.isLoaded, starts, blockIndex, player]);
 
   // --- Play / pause ---------------------------------------------------------------------------
   useEffect(() => {
@@ -168,7 +171,7 @@ export function useNarrationPlayer(): { hasAudio: boolean } {
 
   // --- Follow the audio with the highlighted paragraph ----------------------------------------
   useEffect(() => {
-    if (!audioUrl || !starts || !status.isLoaded || pendingSeek.current) return;
+    if (scrubbing || !audioUrl || !starts || !status.isLoaded || pendingSeek.current) return;
     if (seekTarget.current !== null) {
       if (Math.abs(status.currentTime - seekTarget.current) > SEEK_SETTLE_S) return;
       seekTarget.current = null;
@@ -178,7 +181,30 @@ export function useNarrationPlayer(): { hasAudio: boolean } {
       audioBlock.current = index;
       setBlockIndex(index);
     }
-  }, [status.currentTime, status.isLoaded, audioUrl, starts, setBlockIndex]);
+  }, [scrubbing, status.currentTime, status.isLoaded, audioUrl, starts, setBlockIndex]);
+
+  // --- Seek bar position ----------------------------------------------------------------------
+  // By paragraph (what dragging moves through), smooth within one while its audio plays
+  useEffect(() => {
+    if (scrubbing || !blocks.length) return;
+    let within = 0;
+    if (audioUrl && starts && status.isLoaded) {
+      const from = starts[blockIndex] ?? 0;
+      const to = starts[blockIndex + 1] ?? status.duration ?? from;
+      within = to > from ? Math.min(1, Math.max(0, (status.currentTime - from) / (to - from))) : 0;
+    }
+    setChapterProgress((blockIndex + within) / blocks.length);
+  }, [
+    scrubbing,
+    blocks.length,
+    blockIndex,
+    audioUrl,
+    starts,
+    status.isLoaded,
+    status.currentTime,
+    status.duration,
+    setChapterProgress,
+  ]);
 
   // --- End of chapter -------------------------------------------------------------------------
   useEffect(() => {

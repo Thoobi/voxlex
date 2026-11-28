@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSheetItem } from '@/hooks/ui/sheet_item';
 import {
   View,
   Text,
@@ -32,7 +33,8 @@ export default function Shelves() {
   const tbr = useTbr();
   const { data: books = [] } = useBooks();
   const [creating, setCreating] = useState(false);
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  // The book in the details sheet (kept while it slides closed) and whether it's open
+  const [selectedBook, detailsOpen, setSelectedBook] = useSheetItem<Book>();
   const [pulling, setPulling] = useState(false);
 
   const { width } = useWindowDimensions();
@@ -129,8 +131,8 @@ export default function Shelves() {
       )}
       {selectedBook && (
         <BookDetailsSheet
-          key={`details-${selectedBook.id}`}
           book={selectedBook}
+          open={detailsOpen}
           onClose={() => setSelectedBook(null)}
           onStartReading={(book, chapterIndex) => {
             setSelectedBook(null);

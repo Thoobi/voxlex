@@ -10,6 +10,7 @@ import { NOTE_MAX, type Note } from '@/service/notes';
 import { capitalizeFirst } from '@/lib/book_text';
 import { errorMessage } from '@/lib/errors';
 import { PanelSheet } from './panel_sheet';
+import type { SharedValue } from 'react-native-reanimated';
 
 const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -56,7 +57,16 @@ function NoteCard({
 }
 
 /** Notes and saved quotes for the current book, newest first, with a composer on top. */
-export default function Notes() {
+export default function Notes({
+  open,
+  height,
+  animatedIndex,
+}: {
+  open: boolean;
+  /** px: the space under the compact player */
+  height?: number;
+  animatedIndex?: SharedValue<number>;
+}) {
   const currentlyPlaying = usePlayerStore((s) => s.currentlyPlaying);
   const setIsNotes = usePlayerStore((s) => s.setIsNotes);
   const setIsReadAlong = usePlayerStore((s) => s.setIsReadAlong);
@@ -100,6 +110,9 @@ export default function Notes() {
   return (
     <PanelSheet
       title="Notes"
+      open={open}
+      height={height}
+      animatedIndex={animatedIndex}
       subtitle={currentlyPlaying ? capitalizeFirst(currentlyPlaying.name) : undefined}
       onClose={() => setIsNotes(false)}>
       <View className="flex flex-row items-end gap-3 border-b border-b-white/10">

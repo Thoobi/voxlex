@@ -1,4 +1,4 @@
-import { useRef, type ComponentRef } from 'react';
+import { memo, useRef, type ComponentRef } from 'react';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { View, Text, Image, Pressable, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,7 +25,7 @@ export interface CardRect {
 
 export const COVER_RATIO = 1.4;
 
-export default function BookCard({ book, width, onPress, onLongPress }: BookCardProps) {
+function BookCard({ book, width, onPress, onLongPress }: BookCardProps) {
   const isReady = book.status === 'ready';
   const ref = useRef<ComponentRef<typeof View>>(null);
   // Press feedback: the card sinks a little while touched
@@ -109,3 +109,6 @@ export default function BookCard({ book, width, onPress, onLongPress }: BookCard
     </Pressable>
   );
 }
+
+/** Memoized: a library re-render (opening a menu, a sheet) skips cards whose props didn't change */
+export default memo(BookCard);

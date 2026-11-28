@@ -11,17 +11,18 @@ import { usePlayerChapter } from './chapter_nav';
 export function usePlaybackClock(enabled: boolean) {
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const setIsPlaying = usePlayerStore((s) => s.setIsPlaying);
+  const scrubbing = usePlayerStore((s) => s.scrubbing);
   const { blocks, blockIndex, hasNextChapter, nextBlock } = usePlayerChapter();
 
   const block = blocks[blockIndex];
   const isLast = blockIndex >= blocks.length - 1;
 
   useEffect(() => {
-    if (!enabled || !isPlaying || !block) return;
+    if (!enabled || scrubbing || !isPlaying || !block) return;
     const timer = setTimeout(() => {
       if (isLast && !hasNextChapter) setIsPlaying(false);
       else nextBlock();
     }, blockDurationMs(block));
     return () => clearTimeout(timer);
-  }, [enabled, isPlaying, block, isLast, hasNextChapter, nextBlock, setIsPlaying]);
+  }, [enabled, scrubbing, isPlaying, block, isLast, hasNextChapter, nextBlock, setIsPlaying]);
 }

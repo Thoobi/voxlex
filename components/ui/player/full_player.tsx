@@ -1,8 +1,10 @@
 import Animated, {
   useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
   interpolate,
+  type SharedValue,
   Extrapolation,
-  FadeIn,
 } from 'react-native-reanimated';
 import { useBottomSheet } from '@gorhom/bottom-sheet';
 import { usePlayerStore } from '@/store/player';
@@ -19,7 +21,7 @@ import {
   PauseIcon,
   type IconProps,
 } from 'phosphor-react-native';
-import type { ComponentType } from 'react';
+import { memo, useState, type ComponentType } from 'react';
 import { usePlayerChapter } from '@/hooks/player/chapter_nav';
 import { usePlaybackClock } from '@/hooks/player/playback_clock';
 import { useNarrationPlayer } from '@/hooks/player/narration_player';
@@ -28,7 +30,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ProgressBar } from './progress_bar';
 import Essentials from './essentials';
 import ReadAlong from './read_along';
+import { SeekBar } from './seek_bar';
 import Notes from './notes';
+
+/** Space between the compact player and Read Along / Notes */
+const PANEL_GAP = 12;
 
 const COVER_FALLBACK = require('@/assets/voxlex/test_image.png');
 
@@ -180,7 +186,7 @@ function CompactNowPlaying() {
   if (!currentlyPlaying) return null;
 
   return (
-    <Animated.View entering={FadeIn.duration(250)} className="flex w-full flex-col gap-5 px-5">
+    <View className="flex w-full flex-col gap-4 px-5">
       <View className="flex flex-row items-center gap-3">
         <Image
           source={currentlyPlaying.coverUrl ? { uri: currentlyPlaying.coverUrl } : COVER_FALLBACK}
@@ -204,23 +210,101 @@ function CompactNowPlaying() {
           )}
         </View>
       </View>
+      <SeekBar />
       <PlayerControls compact />
       <NarrationStatus />
-    </Animated.View>
+    </View>
   );
 }
 
-export function FullScreenPlayerUI() {
-  const { currentlyPlaying, isReadAlong, isNotes } = usePlayerStore();
-  const { animatedIndex, collapse } = useBottomSheet();
-  const { height: windowHeight } = useWindowDimensions();
-  // Narration keeps playing whether or not Read Along is showing. An estimated reading pace stands
-  // in only when the server has no narration at all
+/**
+ * Runs narration playback. Draws nothing: its audio status updates (4 a second) only re-render
+ * this, not the player around it. Narration keeps playing whether or not Read Along is showing;
+ * an estimated reading pace stands in only when the server has no narration at all.
+ */
+function NarrationEngine() {
   const narrationUnavailable = usePlayerStore((s) => s.narrationUnavailable);
   const { hasAudio } = useNarrationPlayer();
   usePlaybackClock(!hasAudio && narrationUnavailable);
-  // Read Along / Notes cover most of the player: shrink it to what still fits above them
-  const compact = isReadAlong || isNotes;
+  return null;
+}
+
+/**
+ * Read Along and Notes. Created on first open, then slid in and out. This is the only part of
+ * the player that watches whether they're open, so toggling them doesn't redraw the player.
+ */
+function PanelSheets({
+  height,
+  readAlongIndex,
+  notesIndex,
+}: {
+  height?: number;
+  readAlongIndex: SharedValue<number>;
+  notesIndex: SharedValue<number>;
+}) {
+  const isReadAlong = usePlayerStore((s) => s.isReadAlong);
+  const isNotes = usePlayerStore((s) => s.isNotes);
+  const readAlongMounted = usePlayerStore((s) => s.readAlongMounted);
+  const notesMounted = usePlayerStore((s) => s.notesMounted);
+  return (
+    <>
+      {readAlongMounted && (
+        <ReadAlong open={isReadAlong} height={height} animatedIndex={readAlongIndex} />
+      )}
+      {notesMounted && <Notes open={isNotes} height={height} animatedIndex={notesIndex} />}
+    </>
+  );
+}
+
+/**
+ * The full player. Memoized and not subscribed to Read Along / Notes being open: its full and
+ * compact layouts follow the sheets' positions on the UI thread instead, so opening or closing
+ * one doesn't redraw any of this.
+ */
+export const FullScreenPlayerUI = memo(function FullScreenPlayerUI() {
+  const currentlyPlaying = usePlayerStore((s) => s.currentlyPlaying);
+  const { animatedIndex, collapse } = useBottomSheet();
+  const { height: windowHeight } = useWindowDimensions();
+
+  // Where Read Along / Notes are (-1 closed … 0 open): the player's full and compact layouts
+  // cross-fade with them, so dragging a sheet down brings the full player back with the drag
+  const readAlongIndex = useSharedValue(-1);
+  const notesIndex = useSharedValue(-1);
+  const panelProgress = useDerivedValue(() =>
+    Math.max(
+      interpolate(readAlongIndex.get(), [-1, 0], [0, 1], Extrapolation.CLAMP),
+      interpolate(notesIndex.get(), [-1, 0], [0, 1], Extrapolation.CLAMP)
+    )
+  );
+  const fullLayoutStyle = useAnimatedStyle(() => {
+    const p = panelProgress.get();
+    return {
+      // Touchable only while it's the layout showing
+      pointerEvents: (p < 0.5 ? 'auto' : 'none') as 'auto' | 'none',
+      opacity: interpolate(p, [0, 0.5], [1, 0], Extrapolation.CLAMP),
+      transform: [
+        { translateY: interpolate(p, [0, 1], [0, -40], Extrapolation.CLAMP) },
+        { scale: interpolate(p, [0, 1], [1, 0.92], Extrapolation.CLAMP) },
+      ],
+    };
+  });
+  const compactLayoutStyle = useAnimatedStyle(() => {
+    const p = panelProgress.get();
+    return {
+      pointerEvents: (p >= 0.5 ? 'auto' : 'none') as 'auto' | 'none',
+      opacity: interpolate(p, [0.5, 1], [0, 1], Extrapolation.CLAMP),
+      transform: [{ translateY: interpolate(p, [0, 1], [24, 0], Extrapolation.CLAMP) }],
+    };
+  });
+
+  // The sheets fill exactly the space under the compact player (with a small gap)
+  const [rootHeight, setRootHeight] = useState(0);
+  const [contentTop, setContentTop] = useState(0);
+  const [compactHeight, setCompactHeight] = useState(0);
+  const panelHeight =
+    rootHeight && compactHeight
+      ? Math.max(200, rootHeight - contentTop - compactHeight - PANEL_GAP)
+      : undefined;
 
   const contentStyle = useAnimatedStyle(() => {
     const opacity = interpolate(animatedIndex.value, [0, 0.3], [0, 1], Extrapolation.CLAMP);
@@ -245,6 +329,7 @@ export function FullScreenPlayerUI() {
 
   return (
     <Animated.View
+      onLayout={(e) => setRootHeight(e.nativeEvent.layout.height)}
       style={[contentStyle, { flex: 1, position: 'relative' }]}
       className="flex h-full min-h-screen w-full flex-col gap-6 bg-black pt-3">
       <Pressable
@@ -258,10 +343,10 @@ export function FullScreenPlayerUI() {
         }}>
         <CaretDownIcon color="white" size={26} />
       </Pressable>
-      {compact ? (
-        <CompactNowPlaying />
-      ) : (
-        <View className="flex w-full flex-1 flex-col items-center gap-7 ">
+      <View className="flex-1" onLayout={(e) => setContentTop(e.nativeEvent.layout.y)}>
+        <Animated.View
+          style={[{ flex: 1 }, fullLayoutStyle]}
+          className="flex w-full flex-col items-center gap-7">
           <View className="flex w-full items-center px-5">
             <Animated.Image
               style={imageStyle}
@@ -302,8 +387,13 @@ export function FullScreenPlayerUI() {
               <NarrationStatus />
             </View>
           </View>
-        </View>
-      )}
+        </Animated.View>
+        <Animated.View
+          onLayout={(e) => setCompactHeight(e.nativeEvent.layout.height)}
+          style={[{ position: 'absolute', top: 0, left: 0, right: 0 }, compactLayoutStyle]}>
+          <CompactNowPlaying />
+        </Animated.View>
+      </View>
 
       <View
         style={{
@@ -326,8 +416,8 @@ export function FullScreenPlayerUI() {
           <Text className="font-promptExtraLight text-base text-white">Get Premium</Text>
         </View>
       </View>
-      {isReadAlong && <ReadAlong />}
-      {isNotes && <Notes />}
+      <NarrationEngine />
+      <PanelSheets height={panelHeight} readAlongIndex={readAlongIndex} notesIndex={notesIndex} />
     </Animated.View>
   );
-}
+});

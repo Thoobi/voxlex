@@ -35,9 +35,8 @@ function Bar({
 }
 
 export function ProgressBar() {
-  const { animateIndexValue } = usePlayerStore();
-  const { currentlyPlaying } = usePlayerStore();
-  const progressPercent = currentlyPlaying?.progress ?? 0;
+  const animateIndexValue = usePlayerStore((s) => s.animateIndexValue);
+  const progressPercent = usePlayerStore((s) => s.currentlyPlaying?.progress ?? 0);
 
   return (
     <View className="w-full flex-row items-center justify-between px-5">

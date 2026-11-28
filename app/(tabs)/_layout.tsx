@@ -86,13 +86,28 @@ export default function TabsLayout() {
     [animatedSheetIndex]
   );
 
-  return (
-    <View style={{ flex: 1 }}>
+  // Created once: this layout re-renders when Read Along / Notes open or close, and the
+  // navigator (every tab) mustn't redraw with it
+  const tabs = useMemo(
+    () => (
       <Tabs tabBar={renderTabBar as never} screenOptions={SCREEN_OPTIONS}>
         {TABS.map((tab) => (
           <Tabs.Screen key={tab.name} name={tab.name} options={TAB_OPTIONS[tab.name]} />
         ))}
       </Tabs>
+    ),
+    [renderTabBar]
+  );
+  // A stable component: an inline one is a new component type every render, which rebuilt the
+  // whole mini player each time
+  const renderHandle = useCallback(
+    () => <CustomMiniPlayerHandle animatedIndex={animatedSheetIndex} />,
+    [animatedSheetIndex]
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      {tabs}
 
       {hasBook && (
         <View
@@ -110,7 +125,7 @@ export default function TabsLayout() {
             failOffsetX={[-9, 9]}
             topInset={0}
             backgroundStyle={{ backgroundColor: 'transparent', borderRadius: 0 }}
-            handleComponent={() => <CustomMiniPlayerHandle animatedIndex={animatedSheetIndex} />}>
+            handleComponent={renderHandle}>
             <BottomSheetView
               style={{
                 flex: 1,

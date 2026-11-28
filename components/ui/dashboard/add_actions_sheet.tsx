@@ -1,5 +1,5 @@
 import { FAB_STYLE, FAB_SIZE, FabBackground } from '@/components/ui/custom/fab_style';
-import { useEffect, type ComponentRef, type RefObject } from 'react';
+import { useEffect, useState, type ComponentRef, type RefObject } from 'react';
 import { BlurView } from 'expo-blur';
 import { BLUR_METHOD, CAN_BLUR } from '@/lib/blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { Portal } from '@gorhom/portal';
 import { APP_PORTAL_HOST } from '@/constant';
 import Animated, {
   Easing,
+  FadeIn,
   interpolate,
   runOnJS,
   useAnimatedStyle,
@@ -101,11 +102,18 @@ export default function AddActionsSheet({
   const fabBottom = fabBottomInApp + bottomInset;
   const fabRight = FAB_RIGHT + rightInset;
   const progress = useSharedValue(0);
+  const [blurReady, setBlurReady] = useState(false);
 
   // Rendered through a portal in the app's own window (not a native Modal, which takes a few
   // frames to appear on Android), so it's on screen right away: start opening on mount.
   useEffect(() => {
-    progress.set(withTiming(1, OPEN_TIMING));
+    // The blur starts once the menu is open: setting it up on Android is costly, and doing it at
+    // the same time as the open animation made the menu slow to appear
+    progress.set(
+      withTiming(1, OPEN_TIMING, (done) => {
+        if (done) runOnJS(setBlurReady)(true);
+      })
+    );
   }, [progress]);
 
   // Animate out, then tell the parent (which unmounts us).
@@ -140,14 +148,16 @@ export default function AddActionsSheet({
     <Portal hostName={APP_PORTAL_HOST}>
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
-          {CAN_BLUR && (
-            <BlurView
-              blurTarget={blurTarget}
-              blurMethod={BLUR_METHOD}
-              intensity={60}
-              tint="dark"
-              style={StyleSheet.absoluteFill}
-            />
+          {CAN_BLUR && blurReady && (
+            <Animated.View entering={FadeIn.duration(180)} style={StyleSheet.absoluteFill}>
+              <BlurView
+                blurTarget={blurTarget}
+                blurMethod={BLUR_METHOD}
+                intensity={60}
+                tint="dark"
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
           )}
           <Pressable
             style={[

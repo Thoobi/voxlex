@@ -6,15 +6,15 @@ import {
   ActivityIndicator,
   Share,
   StyleSheet,
-  type LayoutChangeEvent,
   type TextStyle,
 } from 'react-native';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useRouter } from 'expo-router';
 import {
+  BottomSheetFlatList,
   useBottomSheet,
   type BottomSheetBackgroundProps,
-  type BottomSheetScrollViewMethods,
+  type BottomSheetFlatListMethods,
 } from '@gorhom/bottom-sheet';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -33,6 +33,7 @@ import { blockText } from '@/lib/read_along';
 import type { DisplayBlock } from '@/lib/clean_blocks';
 import { ChapterBlock } from '@/components/ui/reader/chapter_block';
 import { PanelSheet } from './panel_sheet';
+import type { SharedValue } from 'react-native-reanimated';
 
 /** Read Along text is this much larger than the reader's. */
 const READ_ALONG_SCALE = 1.25;
@@ -41,6 +42,7 @@ const FOCUS_LINE = 0.28;
 /** After the user scrolls by hand, follow the narration again after this long */
 const RESUME_FOLLOW_MS = 5000;
 const DIMMED_OPACITY = 0.3;
+const PARAGRAPH_GAP = 22;
 const BG = '#0a0a0a';
 
 /** Blurred, darkened book cover behind the text. */
@@ -95,7 +97,6 @@ const ReadAlongBlock = memo(function ReadAlongBlock({
   textStyle,
   onPress,
   onLongPress,
-  onLayout,
 }: {
   block: DisplayBlock;
   index: number;
@@ -104,14 +105,12 @@ const ReadAlongBlock = memo(function ReadAlongBlock({
   textStyle: TextStyle;
   onPress: (index: number) => void;
   onLongPress: (index: number) => void;
-  onLayout: (index: number, e: LayoutChangeEvent) => void;
 }) {
   return (
     <Pressable
       onPress={() => onPress(index)}
       onLongPress={() => onLongPress(index)}
       delayLongPress={350}
-      onLayout={(e) => onLayout(index, e)}
       accessibilityHint="Tap to read from here, long press to save or share">
       <Animated.View
         className={`-mx-3 rounded-xl px-3 py-1 ${selected ? 'bg-white/10' : ''}`}
@@ -130,7 +129,16 @@ const ReadAlongBlock = memo(function ReadAlongBlock({
  * The current chapter, lyrics style: the paragraph being narrated is lit and kept near the top,
  * the rest dimmed. Tap a paragraph to read from there; long press to save or share it.
  */
-export default function ReadAlong() {
+export default function ReadAlong({
+  open,
+  height,
+  animatedIndex,
+}: {
+  open: boolean;
+  /** px: the space under the compact player */
+  height?: number;
+  animatedIndex?: SharedValue<number>;
+}) {
   const router = useRouter();
   // Rendered inside the full player, so this is the player sheet
   const { collapse: collapsePlayer } = useBottomSheet();
@@ -149,9 +157,8 @@ export default function ReadAlong() {
     [readerTextSize]
   );
 
-  // Paragraphs are keyed by chapter, so a new chapter remounts them and re-measures positions
-  const scrollRef = useRef<BottomSheetScrollViewMethods>(null);
-  const blockY = useRef<number[]>([]);
+  // Only paragraphs on or near the screen are drawn; scrolling is by paragraph index
+  const listRef = useRef<BottomSheetFlatListMethods>(null);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [following, setFollowing] = useState(true);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -165,34 +172,33 @@ export default function ReadAlong() {
     [chapterId]
   );
 
-  // Read by the layout handler, which stays stable so paragraphs don't all re-render per tick
-  const followRef = useRef({ blockIndex, following });
-  useEffect(() => {
-    followRef.current = { blockIndex, following };
-  });
-
   useEffect(() => () => clearTimeout(resumeTimer.current ?? undefined), []);
 
-  const scrollToBlock = useCallback(
-    (index: number, animated: boolean) => {
-      const y = blockY.current[index];
-      if (y === undefined || !viewportHeight) return;
-      scrollRef.current?.scrollTo({ y: Math.max(0, y - viewportHeight * FOCUS_LINE), animated });
-    },
-    [viewportHeight]
-  );
+  const scrollToBlock = useCallback((index: number, animated: boolean) => {
+    listRef.current?.scrollToIndex({ index, animated, viewPosition: FOCUS_LINE });
+  }, []);
 
-  // Keep the narrated paragraph on the focus line
+  // Keep the narrated paragraph on the focus line. The first time for a chapter (sheet just
+  // opened, or a new chapter) jump straight there; after that, glide
+  const placedChapter = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (following) scrollToBlock(blockIndex, true);
-  }, [blockIndex, following, scrollToBlock]);
+    // Hidden: don't follow (and jump straight there again when reopened)
+    if (!open) {
+      placedChapter.current = undefined;
+      return;
+    }
+    if (!following || !viewportHeight || blockIndex >= blocks.length) return;
+    const animated = placedChapter.current === chapterId;
+    placedChapter.current = chapterId;
+    requestAnimationFrame(() => scrollToBlock(blockIndex, animated));
+  }, [open, blockIndex, following, blocks.length, chapterId, viewportHeight, scrollToBlock]);
 
-  const handleBlockLayout = useCallback(
-    (index: number, e: LayoutChangeEvent) => {
-      blockY.current[index] = e.nativeEvent.layout.y;
-      // First layout of the current paragraph (sheet just opened): jump straight to it
-      const { blockIndex: current, following: isFollowing } = followRef.current;
-      if (index === current && isFollowing) scrollToBlock(index, false);
+  // Paragraphs far down haven't been measured yet: get near them by the average height, then
+  // place them once drawn
+  const handleScrollToIndexFailed = useCallback(
+    ({ index, averageItemLength }: { index: number; averageItemLength: number }) => {
+      listRef.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
+      setTimeout(() => scrollToBlock(index, false), 120);
     },
     [scrollToBlock]
   );
@@ -321,58 +327,82 @@ export default function ReadAlong() {
     </View>
   );
 
+  const renderBlock = useCallback(
+    ({ item, index }: { item: DisplayBlock; index: number }) => (
+      <ReadAlongBlock
+        block={item}
+        index={index}
+        active={index === blockIndex}
+        selected={index === selected}
+        textStyle={textStyle}
+        onPress={handlePress}
+        onLongPress={handleLongPress}
+      />
+    ),
+    [blockIndex, selected, textStyle, handlePress, handleLongPress]
+  );
+
+  // Loading / error / a chapter with no paragraphs
+  const status = chapter.isPending ? (
+    <ActivityIndicator color="#FFFFFF" className="py-16" />
+  ) : chapter.isError ? (
+    <View className="flex flex-col items-start gap-2 py-8">
+      <Text className="font-promptLight text-sm text-red-400">
+        {errorMessage(chapter.error, { 404: "This chapter couldn't be found." })}
+      </Text>
+      <Pressable onPress={() => chapter.refetch()} hitSlop={12}>
+        <Text className="font-promptLight text-sm text-white underline">Try again</Text>
+      </Pressable>
+    </View>
+  ) : !blocks.length ? (
+    <Text style={textStyle} className="font-promptLight text-white/85">
+      {chapter.data.content_text}
+    </Text>
+  ) : undefined;
+
   return (
     <PanelSheet
       title="Read Along"
-      height="65%"
+      open={open}
+      height={height ?? '65%'}
+      animatedIndex={animatedIndex}
       subtitle={currentlyPlaying?.chapterTitle && capitalizeFirst(currentlyPlaying.chapterTitle)}
       onClose={() => setIsReadAlong(false)}
       onExpand={openReader}
       backgroundComponent={CoverBackground}
-      scrollRef={scrollRef}
       overlay={overlay}
-      scrollViewProps={{
-        onLayout: (e) => setViewportHeight(e.nativeEvent.layout.height),
-        onScrollBeginDrag: pauseFollowing,
-        onScrollEndDrag: scheduleResume,
-        onMomentumScrollEnd: () => {
+      scrollable={false}>
+      <BottomSheetFlatList
+        ref={listRef}
+        data={blocks}
+        keyExtractor={(_block: DisplayBlock, i: number) => `${chapterId}-${i}`}
+        renderItem={renderBlock}
+        ListHeaderComponent={status}
+        ItemSeparatorComponent={ParagraphGap}
+        onScrollToIndexFailed={handleScrollToIndexFailed}
+        onLayout={(e) => setViewportHeight(e.nativeEvent.layout.height)}
+        onScrollBeginDrag={pauseFollowing}
+        onScrollEndDrag={scheduleResume}
+        onMomentumScrollEnd={() => {
           if (!following) scheduleResume();
-        },
+        }}
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={7}
         // Room below the last paragraph so it can still reach the focus line
-        contentContainerStyle: { paddingTop: 12, paddingBottom: viewportHeight * 0.6, gap: 22 },
-      }}>
-      {chapter.isPending ? (
-        <ActivityIndicator color="#FFFFFF" className="py-16" />
-      ) : chapter.isError ? (
-        <View className="flex flex-col items-start gap-2 py-8">
-          <Text className="font-promptLight text-sm text-red-400">
-            {errorMessage(chapter.error, { 404: "This chapter couldn't be found." })}
-          </Text>
-          <Pressable onPress={() => chapter.refetch()} hitSlop={12}>
-            <Text className="font-promptLight text-sm text-white underline">Try again</Text>
-          </Pressable>
-        </View>
-      ) : blocks.length ? (
-        blocks.map((block, i) => (
-          <ReadAlongBlock
-            key={`${chapterId}-${i}`}
-            block={block}
-            index={i}
-            active={i === blockIndex}
-            selected={i === selected}
-            textStyle={textStyle}
-            onPress={handlePress}
-            onLongPress={handleLongPress}
-            onLayout={handleBlockLayout}
-          />
-        ))
-      ) : (
-        <Text style={textStyle} className="font-promptLight text-white/85">
-          {chapter.data.content_text}
-        </Text>
-      )}
+        contentContainerStyle={{
+          paddingHorizontal: 24,
+          paddingTop: 12,
+          paddingBottom: viewportHeight * 0.6,
+        }}
+      />
     </PanelSheet>
   );
+}
+
+function ParagraphGap() {
+  return <View style={{ height: PARAGRAPH_GAP }} />;
 }
 
 const styles = StyleSheet.create({

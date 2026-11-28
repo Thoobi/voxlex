@@ -1,22 +1,35 @@
-import { View, Text, Pressable, StyleSheet, type ScrollViewProps } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import BottomSheet, {
   BottomSheetScrollView,
   type BottomSheetBackgroundProps,
-  type BottomSheetScrollViewMethods,
 } from '@gorhom/bottom-sheet';
-import { useCallback, useMemo, useRef, useState, type FC, type ReactNode, type Ref } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FC,
+  type ReactNode,
+} from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookOpenIcon, CornersInIcon, CornersOutIcon } from 'phosphor-react-native';
 import { useHardwareBack } from '@/hooks/ui/hardware_back';
+import type { SharedValue } from 'react-native-reanimated';
 
+const CLOSED = -1;
 const HALF = 0;
 const FULL = 1;
 
 interface PanelSheetProps {
   title: string;
   subtitle?: string;
-  /** Height the sheet opens at. Defaults to half the screen. */
-  height?: `${number}%`;
+  /** Height the sheet opens at: px, or a share of the screen. Defaults to half the screen. */
+  height?: number | `${number}%`;
+  /** Follows the sheet's position (-1 closed … 0 open), for animating what's behind it */
+  animatedIndex?: SharedValue<number>;
+  /** Shown or slid away. The sheet stays mounted either way, so toggling is just the animation. */
+  open: boolean;
   /** Called when the sheet is dragged closed. */
   onClose: () => void;
   /**
@@ -26,9 +39,11 @@ interface PanelSheetProps {
   onExpand?: () => void;
   /** Replaces the plain dark background. Keep it a stable component (not an inline function). */
   backgroundComponent?: FC<BottomSheetBackgroundProps>;
-  scrollRef?: Ref<BottomSheetScrollViewMethods>;
-  /** Extra scroll view props; `contentContainerStyle` is merged over the default padding. */
-  scrollViewProps?: Omit<ScrollViewProps, 'children'>;
+  /**
+   * false: `children` is the sheet's own scrolling list (a BottomSheetFlatList), used as is.
+   * Default: `children` is wrapped in a padded scroll view.
+   */
+  scrollable?: boolean;
   /** Drawn over the scrolling content (fades, floating buttons). Position it absolutely. */
   overlay?: ReactNode;
   children: ReactNode;
@@ -42,17 +57,31 @@ export function PanelSheet({
   title,
   subtitle,
   height = '50%',
+  animatedIndex,
+  open,
   onClose,
   onExpand,
   backgroundComponent,
-  scrollRef,
-  scrollViewProps,
+  scrollable = true,
   overlay,
   children,
 }: PanelSheetProps) {
   const sheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => (onExpand ? [height] : [height, '100%']), [height, onExpand]);
-  const [sheetIndex, setSheetIndex] = useState(HALF);
+  const [sheetIndex, setSheetIndex] = useState(open ? HALF : CLOSED);
+  // Mounted at its first position; after that, `open` slides it in and out
+  const [initialIndex] = useState(open ? HALF : CLOSED);
+  // Already on its way closed (dragged down / back): don't restart the close animation
+  const closing = useRef(false);
+  // Layout effect: the open animation starts before the next frame is drawn, not after it
+  useLayoutEffect(() => {
+    if (open) {
+      closing.current = false;
+      sheetRef.current?.snapToIndex(HALF);
+    } else if (!closing.current) {
+      sheetRef.current?.close();
+    }
+  }, [open]);
   const { top } = useSafeAreaInsets();
 
   const isFull = sheetIndex === FULL;
@@ -60,19 +89,21 @@ export function PanelSheet({
   // the top pulls the sheet down. The header (the handle) still drags the sheet.
   const isAtTop = sheetIndex === snapPoints.length - 1;
 
-  const handleChange = useCallback(
-    (index: number) => {
-      if (index === -1) {
-        onClose();
-        return;
-      }
-      setSheetIndex(index);
+  const handleChange = useCallback((index: number) => setSheetIndex(index), []);
+  // Report closed as soon as the sheet starts closing, not once the animation has finished, so
+  // the player's Read Along / Notes buttons update straight away
+  const handleAnimate = useCallback(
+    (_from: number, to: number) => {
+      if (to !== CLOSED) return;
+      closing.current = true;
+      onClose();
     },
     [onClose]
   );
 
   // Android back closes this sheet before the player under it
   useHardwareBack(() => {
+    if (!open) return false;
     sheetRef.current?.close();
     return true;
   });
@@ -126,12 +157,14 @@ export function PanelSheet({
   return (
     <BottomSheet
       ref={sheetRef}
-      index={HALF}
+      index={initialIndex}
+      animatedIndex={animatedIndex}
       snapPoints={snapPoints}
       enableDynamicSizing={false}
       enablePanDownToClose
       topInset={top}
       onChange={handleChange}
+      onAnimate={handleAnimate}
       enableContentPanningGesture={!isAtTop}
       keyboardBehavior="extend"
       keyboardBlurBehavior="restore"
@@ -139,17 +172,16 @@ export function PanelSheet({
       handleComponent={renderHandle}
       backgroundComponent={backgroundComponent}
       backgroundStyle={styles.background}>
-      <BottomSheetScrollView
-        ref={scrollRef}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        {...scrollViewProps}
-        contentContainerStyle={[
-          { paddingHorizontal: 24, paddingBottom: 48, gap: 18 },
-          scrollViewProps?.contentContainerStyle,
-        ]}>
-        {children}
-      </BottomSheetScrollView>
+      {scrollable ? (
+        <BottomSheetScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 48, gap: 18 }}>
+          {children}
+        </BottomSheetScrollView>
+      ) : (
+        children
+      )}
       {overlay}
     </BottomSheet>
   );
